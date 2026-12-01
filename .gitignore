@@ -1,0 +1,19 @@
+/work/
+/node_modules/
+/.env
+/.env.*
+
+/runtime/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+
+# Private connection material and financial originals
+*.dpapi
+*.sqlite-journal
+*.pfx
+*.p12
+*.pem
+*.key
+/credentials/

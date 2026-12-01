@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import {openLedger} from './fixture-ledger.mjs';import {importRows,postEntry} from '../src/db.mjs';
+function fresh(){return openLedger(':memory:')}
+test('同じ外部IDと同じ内容を二重登録しない',()=>{const db=fresh();const rows=[{source:'moneytree',source_account:'card',external_id:'tx1',occurred_on:'2027-01-03',description:'文具',amount_yen:-1200}];assert.deepEqual(importRows(db,rows),{inserted:1,duplicates:0,invalid:0});assert.deepEqual(importRows(db,rows),{inserted:0,duplicates:1,invalid:0});});
+test('外部IDなしでも正規化指紋で重複を防ぐ',()=>{const db=fresh();importRows(db,[{date:'2027/01/03',account:'bank',description:'振 込',amount:'10,000'}]);assert.equal(importRows(db,[{date:'2027-01-03',account:'bank',description:'振  込',amount:10000}]).duplicates,1);});
+test('貸借不一致の仕訳を拒否する',()=>{const db=fresh();assert.throws(()=>postEntry(db,{occurred_on:'2027-01-01',description:'bad',lines:[{account_id:1,debit_yen:100},{account_id:2,credit_yen:90}]}),/一致/);});
+test('均衡仕訳を保存する',()=>{const db=fresh();const r=postEntry(db,{occurred_on:'2027-01-01',description:'開業',lines:[{account_id:2,debit_yen:1000},{account_id:5,credit_yen:1000}]});assert.match(r.entry_no,/^J2027-/);assert.equal(db.prepare('SELECT COUNT(*) n FROM journal_lines').get().n,2);});

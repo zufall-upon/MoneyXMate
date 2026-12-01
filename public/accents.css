@@ -1,0 +1,130 @@
+/* Shared semantic accents. Text, labels and symbols continue to carry meaning;
+   a negative bank movement is not styled as a loss or an error. */
+:root {
+  --accent-income:#216345; --accent-income-soft:#edf8f0;
+  --accent-spending:#965017; --accent-spending-soft:#fff3e5;
+  --accent-info:#225f8f; --accent-info-soft:#edf5fc;
+  --accent-transfer:#225f8f; --accent-transfer-soft:#edf5fc;
+  --accent-saving:#67468c; --accent-saving-soft:#f3effa;
+  --accent-tax:#67468c; --accent-tax-soft:#f3effa;
+  --accent-review:#825c12; --accent-review-soft:#fff7dd;
+  --accent-negative:#a53e35; --accent-negative-soft:#fff0ed;
+  --accent-neutral:#4c6373; --accent-neutral-soft:#eff3f6;
+}
+[data-accent="income"],[data-accent="positive"] { --accent:var(--accent-income); --accent-soft:var(--accent-income-soft); }
+[data-accent="spending"] { --accent:var(--accent-spending); --accent-soft:var(--accent-spending-soft); }
+[data-accent="info"],[data-accent="transfer"] { --accent:var(--accent-info); --accent-soft:var(--accent-info-soft); }
+[data-accent="saving"],[data-accent="tax"] { --accent:var(--accent-tax); --accent-soft:var(--accent-tax-soft); }
+[data-accent="review"] { --accent:var(--accent-review); --accent-soft:var(--accent-review-soft); }
+[data-accent="negative"] { --accent:var(--accent-negative); --accent-soft:var(--accent-negative-soft); }
+body.app-ready { --page-accent:var(--accent-info); --page-soft:var(--accent-info-soft); }
+body[data-page-accent="income"] { --page-accent:var(--accent-income); --page-soft:var(--accent-income-soft); }
+body[data-page-accent="tax"],body[data-page-accent="saving"] { --page-accent:var(--accent-tax); --page-soft:var(--accent-tax-soft); }
+
+/* Navigation and hierarchy, shared by every page. */
+.app-ready .app-topbar { border-bottom-color:#c7d7e3; box-shadow:inset 0 -2px 0 var(--page-soft); }
+.app-ready .app-topbar h1::before { content:""; display:inline-block; width:4px; height:1em; margin-right:8px; vertical-align:-1px; background:var(--page-accent); border-radius:2px; }
+.app-sidebar .app-nav-link[aria-current="page"] { background:#335c48; box-shadow:inset 3px 0 #e9bc64; color:#fff; }
+.app-sidebar .app-subitem[aria-current="true"],.app-sidebar .app-planner-tabs button[aria-selected="true"] { background:#ffffff13; box-shadow:inset 2px 0 #e9bc64; color:#fff; }
+.app-sidebar .app-subitem[aria-current="true"] .app-menu-count { color:#f5dfa9; }
+.app-ready .app-content section > h2,.app-ready .section-heading h2 { border-left:3px solid var(--accent,var(--page-accent)); padding-left:7px; }
+.app-ready h2[data-accent] { color:var(--accent); }
+.app-ready .app-content h3 { color:#29485b; }
+.app-ready .app-content a { color:var(--accent-info); text-decoration-color:#83abc6; }
+.app-ready .app-content a:hover { color:#15466c; text-decoration-color:currentColor; }
+.app-ready input,.app-ready select,.app-ready textarea { border-color:#bacad6; }
+.app-ready input:focus,.app-ready select:focus,.app-ready textarea:focus { border-color:#3b7fae; outline:2px solid #d9eafa; outline-offset:1px; }
+.app-ready button:focus-visible,.app-ready a:focus-visible { outline:2px solid #467fa8; outline-offset:2px; }
+.app-ready .secondary { border-color:#c1d3df; color:#255c7e; background:#f3f8fc; }
+.app-ready .secondary:hover { background:#e7f1f9; }
+.app-ready details > summary { color:var(--accent-info); }
+.app-ready details > summary::marker { color:var(--accent-info); }
+.app-ready details[open] > summary { color:#174c72; }
+
+/* Information cards: colored edge and quiet tint, no added whitespace. */
+.app-content .summary > div[data-accent],.dash-income-card[data-accent],.dash-indicator[data-accent],.dash-forecast > article[data-accent] {
+  border-top:3px solid var(--accent); background:linear-gradient(180deg,var(--accent-soft),#fff 85px);
+}
+.app-content .summary > div[data-accent] > b,.dash-income-card[data-accent] > strong,.dash-income-card[data-accent] > strong a,
+.dash-indicator[data-accent] .dash-indicator-value,.dash-indicator[data-accent] .dash-indicator-value a { color:var(--accent); }
+.dash-income-card[data-accent] h3,.dash-indicator[data-accent] h3 { color:var(--accent); }
+.dash-forecast > article[data-accent] h3 a { color:var(--accent); }
+.dash-separate > [data-accent] { border-left:3px solid var(--accent); background:var(--accent-soft); }
+.dash-separate > [data-accent] a,.dash-separate > [data-accent] strong { color:var(--accent); }
+.dash-audit-strip[data-accent],#dailyImportVerification[data-accent],.adjustment-card[data-accent] { border-left:3px solid var(--accent); background:var(--accent-soft); }
+.dash-audit-strip[data-accent] a,#dailyImportVerification[data-accent] h3,.adjustment-card[data-accent] h3 { color:var(--accent); }
+.metric-label { color:var(--accent); background:var(--accent-soft); border-radius:2px; padding:0 3px; }
+
+/* Calendar: ordinary spending is amber; bank decreases stay blue/neutral.
+   Transfers stay blue regardless of the minus sign on the bank side. */
+.app-content .calendar-day .day-spending { color:var(--accent-spending); background:var(--accent-spending-soft); border-radius:2px; }
+.app-content .calendar-day .day-spending[data-flow="zero"] { color:#667888; background:transparent; font-weight:400; }
+.app-content .calendar-day .day-spending[data-flow="refund"] { color:var(--accent-income); background:var(--accent-income-soft); }
+.app-content .calendar-day .day-cash-label { color:#617487; }
+.app-content .calendar-day .day-cash-value { color:#385d7b; }
+.app-content .calendar-day .day-cash[data-direction="in"] .day-cash-value { color:var(--accent-income); }
+.app-content .calendar-day .day-cash[data-direction="zero"] .day-cash-value { color:#667888; }
+.app-content .calendar-day .day-investment-transfer { color:var(--accent-transfer); background:var(--accent-transfer-soft); border-left:2px solid #6f9ec0; }
+.app-content .calendar-day.is-selected { background:#edf5fc; box-shadow:inset 0 0 0 2px #4c83ad; }
+.app-content .calendar-day:hover { background:#f1f6fb; }
+.calendar-investment-note,.investment-transfer-amount { color:var(--accent-transfer); }
+#dayDetails .day-item[data-accent] { border-left:3px solid var(--accent); padding-left:7px; }
+#dayDetails .day-item[data-accent] .day-item-amount { color:var(--accent); }
+#dayDetails .day-item-totals strong { color:#2c516a; }
+#dayDetails .day-item[data-accent="spending"] .day-item-totals span:first-child strong { color:var(--accent-spending); }
+
+/* Dense ledgers and lists. */
+.app-content table thead th { background:#eaf1f8; color:#294b66; border-bottom-color:#b7cfe1; }
+.app-content table tbody tr:nth-child(even) { background:#f7f9fc; }
+.app-content table tbody tr:hover { background:#edf4fb; }
+.app-content table tfoot { background:#eef4fa; color:#294b66; }
+.app-ready dialog { border-top:3px solid var(--accent-info); }
+.app-ready dialog .section-heading h2,.app-ready .dash-dialog-heading h2 { color:var(--accent-info); }
+.app-ready dialog a { color:var(--accent-info); text-decoration-color:#83abc6; }
+.app-ready dialog table thead th { background:#eaf1f8; color:#294b66; border-bottom-color:#b7cfe1; }
+.app-ready dialog table tbody tr:nth-child(even) { background:#f7f9fc; }
+.app-ready dialog .negative,.app-ready dialog .error { color:var(--accent-negative); }
+.history-group > td { background:#edf4fb; }
+.history-group > td:nth-child(2) > strong,.history-record > td:nth-child(2) > strong { color:var(--accent-info); }
+.source-status.checked { color:var(--accent-info); background:var(--accent-info-soft); border-color:#c5daeb; }
+.source-status.pending { color:var(--accent-review); background:var(--accent-review-soft); border-color:#e4cf91; }
+[data-workflow-state="posted"] .source-status { color:var(--accent-income); background:var(--accent-income-soft); }
+[data-workflow-state="draft"] .source-status { color:var(--accent-info); background:var(--accent-info-soft); }
+[data-workflow-state="excluded"] .source-status { color:var(--accent-neutral); background:var(--accent-neutral-soft); }
+.source-status.investment-transfer-amount { color:var(--accent-transfer); background:var(--accent-transfer-soft); border-color:#c5daeb; }
+.dash-tag { color:var(--accent-info); background:var(--accent-info-soft); }
+[data-event-kind="task"] .dash-tag { color:var(--accent-review); background:var(--accent-review-soft); }
+[data-event-kind="receipt"] .dash-tag { color:var(--accent-income); background:var(--accent-income-soft); }
+[data-event-kind="fixed"] .dash-tag { color:var(--accent-spending); background:var(--accent-spending-soft); }
+[data-event-kind="tax"] .dash-tag,[data-event-kind="saving"] .dash-tag { color:var(--accent-tax); background:var(--accent-tax-soft); }
+
+/* Receivables, taxes, planning, archive and configuration pages. */
+#arSummary > div { border-top:3px solid var(--accent-income); background:var(--accent-income-soft); }
+#arSummary > div:nth-child(2) { border-top-color:var(--accent-info); background:var(--accent-info-soft); }
+#arSummary > div:nth-child(3) { border-top-color:var(--accent-review); background:var(--accent-review-soft); }
+.ar-badge { color:var(--accent-info); background:var(--accent-info-soft); border-color:#c5daeb; }
+[data-ar-state="cleared"] .ar-badge { color:var(--accent-income); background:var(--accent-income-soft); }
+[data-ar-state="review"] .ar-badge,[data-ar-state="open"] .ar-badge { color:var(--accent-review); background:var(--accent-review-soft); }
+[data-ar-state="canceled"] .ar-badge { color:var(--accent-neutral); background:var(--accent-neutral-soft); }
+.tax-metric { border-top:3px solid var(--accent-tax); background:var(--accent-tax-soft); }
+.tax-metric strong,.tax-pay strong { color:var(--accent-tax); }
+.tax-metric[data-tax-total="refund"] { border-top-color:var(--accent-income); background:var(--accent-income-soft); }
+.tax-metric[data-tax-total="refund"] strong,.tax-refund strong { color:var(--accent-income); }
+.tax-metric[data-tax-total="remaining"] { border-top-color:var(--accent-review); background:var(--accent-review-soft); }
+.tax-metric[data-tax-total="remaining"] strong { color:var(--accent-review); }
+.tax-fund-card { border-left:3px solid #8a73ad; }
+.app-content [data-spending-summary] > div { border-top:3px solid #c78b55; background:var(--accent-spending-soft); }
+.app-content [data-spending-summary] > div.spending-over { border-top-color:var(--accent-negative); background:var(--accent-negative-soft); }
+.archive-summary > div { border-top:3px solid #7298b8; background:var(--accent-info-soft); }
+.archive-summary > div strong { color:var(--accent-info); }
+.closing-note,.source-review-note,.archive-note { border-left-color:#759cbd; background:#eff5fb; }
+.closing-note[data-accent="review"],.proof-flags,.ar-warning,.dash-income-warning { border-left-color:#c49a42; background:var(--accent-review-soft); color:var(--accent-review); }
+.ar-error,.app-content .error { color:var(--accent-negative); }
+.app-content .negative,.app-content .negative a,.app-content [data-accent] .negative { color:var(--accent-negative); }
+.app-content .dash-positive,.app-content .dash-positive a { color:var(--accent-income); }
+.app-content .positive { color:var(--accent-income); }
+
+@media print {
+  .app-content [data-accent],.app-content table thead th,.app-content table tbody tr,.summary > div,.dash-income-card,.dash-indicator { background:#fff; box-shadow:none; }
+  .app-content h2,.app-content section > h2 { border-left-color:#888; }
+}

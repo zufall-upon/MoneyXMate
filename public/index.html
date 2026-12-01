@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<head><link rel="icon" type="image/png" href="/favicon.png?v=bc0dfe3c">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>カレンダー | MoneyOwnMate</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/shell.css">
+  <link rel="stylesheet" href="/source-review.css">
+  <link rel="stylesheet" href="/daily-import.css"><link rel="stylesheet" href="/accents.css"><link rel="stylesheet" href="/theme.css"><noscript><style>body.app-loading{visibility:visible}</style></noscript><script type="module" src="/shell.js"></script>
+</head>
+<body class="app-loading">
+<header><div><small>MONEYOWNMATE</small><h1>カレンダー</h1></div><button id="importBtn" type="button">日々の取り込み</button></header>
+<main>
+  <div class="home-intro"><p>取り込んだ明細を月ごとに表示します。重複・口座・仕訳ルールから、次に必要な操作を自動判定します。</p><p>仕訳候補 → 下書き登録 → 科目・税区分を確認して確定。明細を読むだけの確認操作は不要です。</p></div>
+  <section class="summary calendar-summary" aria-label="表示月の状況">
+    <div><a class="calendar-metric-link" id="review" href="#reviewSection" aria-label="対応が必要な明細と次の操作を見る">0</a><span>仕訳候補・判断が必要な明細</span></div>
+    <div><a class="calendar-metric-link" id="journalSummary" href="#journalBook" aria-label="この月の仕訳と状態を見る">0</a><span>この月の会計仕訳（全状態）</span></div>
+    <div><a class="calendar-metric-link" id="monthSpending" href="#calendarSpendingEvidence" aria-label="利用日で計上した支出の内訳を見る">¥0</a><span>今月使った額（カードは利用日）</span></div>
+    <div><a class="calendar-metric-link" id="monthTotal" href="#calendarCashEvidence" aria-label="銀行・現金の増減の内訳を見る">¥0</a><span>銀行・現金の増減（月間）</span><a href="#calendarInvestmentEvidence" id="monthInvestmentTransfer" class="calendar-investment-note" aria-label="投資への振替の内訳を見る" hidden></a></div>
+  </section>
+  <p class="status-note">設定した記帳開始日から、登録ルールで仕訳候補を判定します。開始日より前は閲覧用です。移行済み仕訳との照合が必要な場合は、候補として表示します。仕訳は自動確定しません。</p>
+  <section class="toolbar month-toolbar"><button id="prev" type="button" aria-label="前月">‹</button><h2 id="title"></h2><button id="next" type="button" aria-label="翌月">›</button><button id="today" type="button" class="secondary">今月</button><label>表示月 <input id="ledgerMonth" type="month" aria-label="表示する年月"></label></section>
+  <p id="calendarMessage" role="status" aria-live="polite"></p>
+  <section id="calendarPanel">
+    <p class="calendar-instruction"><b class="metric-label" data-accent="spending">「支出」</b>は使った日の金額で、カード利用・返金も反映します。<b class="metric-label" data-accent="info">「銀行・現金の増減」</b>は積立・投資への振替・カード引落も含む残高の動きです。<b class="metric-label" data-accent="transfer">「投資への振替」</b>はその内訳で、生活費の支出には含めません。日付を選ぶと内訳を確認できます。</p>
+    <div class="calendar-scroll"><div id="calendar" class="calendar" aria-label="月間カレンダー"></div></div>
+    <div id="dayDetails" class="day-details" aria-live="polite"><p class="empty">日付を選んで明細を確認できます。</p></div>
+  </section>
+  <section id="monthTransactions"><h2>この月の明細</h2><p>選択した月の明細です。集計対象外・振替も表示します。</p><div id="allItems" class="queue"></div></section>
+  <section id="reviewSection">
+    <div class="review-heading"><h2>明細・仕訳の処理</h2><span id="reviewResultCount"></span></div>
+    <p class="review-explanation">重複照合と仕訳候補の判定は自動です。候補は下書き登録でき、保留には理由と操作を表示します。</p>
+    <p id="workflowPeriodNote" class="workflow-period-note"></p>
+    <div class="review-counts"><button type="button" data-review-filter="action">操作が必要 <b id="reviewCount-action">0</b></button><button type="button" data-review-filter="ready">仕訳候補 <b id="reviewCount-ready">0</b></button><button type="button" data-review-filter="draft">下書き <b id="reviewCount-draft">0</b></button><button type="button" data-review-filter="pending">要照合 <b id="reviewCount-pending">0</b></button><button type="button" data-review-filter="all">すべて <b id="reviewCount-all">0</b></button></div>
+    <div class="review-controls"><label>検索 <input id="reviewSearch" type="search" placeholder="摘要・補足・口座・金額"></label><label>口座 <select id="reviewAccount"><option value="">すべての口座</option></select></label><label>状態 <select id="reviewFilter"><option value="action">操作が必要</option><option value="ready">仕訳候補</option><option value="attention">設定・判断が必要</option><option value="draft">下書き</option><option value="pending">要照合</option><option value="posted">確定済み</option><option value="all">すべて</option></select></label><label>並び順 <select id="reviewSort"><option value="newest">新しい順</option><option value="oldest">古い順</option><option value="amount">金額の大きい順</option></select></label></div>
+    <div id="reviewBulk" class="review-bulk" hidden><span id="reviewSelected">0件の仕訳候補を選択</span><button id="reviewSelectedCheck" type="button" disabled>選択した候補を下書き登録</button><span>1回100件まで・確定はしません</span></div>
+    <p id="reviewMessage" class="review-message" role="status" aria-live="polite"></p><div id="queue" class="queue"></div>
+  </section>
+  <section id="meReview"><h2>明細の重複・変更の照合</h2><p>照合待ちのME・MF明細は、判断するまで月間合計に含めません。Moneytree等の既存明細と比較し「同じ明細」か「別の明細」を選んでください。</p><div id="remoteReviewList" class="queue"></div><div id="meReviewList" class="queue"></div></section>
+  <section id="journalBook"><h2>この月の仕訳帳 <small id="journalCount"></small></h2><div id="journalList"></div></section>
+</main>
+<dialog id="journalDetail"><div id="journalDetailBody"></div><form method="dialog"><button>閉じる</button></form></dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

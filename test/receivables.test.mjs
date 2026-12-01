@@ -1,0 +1,33 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {openLedger} from './fixture-ledger.mjs';import {importRows,postEntry} from '../src/db.mjs';
+import {newPlannerInput} from './fixture-planner.mjs';import {calculatePlanner,validatePlanner} from '../src/planner-model.mjs';
+import {ensurePlanner,savePlanner,plannerActuals,plannerScenario,duplicatePlanner,yearEndPlanner} from '../src/planner.mjs';
+import {buildYearEndForecast} from '../src/planner-forecast.mjs';
+import {dashboardState} from '../src/dashboard.mjs';
+const plan=year=>{const x=newPlannerInput(year,year+'-11-27');x.items=[{key:'zero-budget',label:'支出なしと明示した試験条件',monthly_yen:0,kind:'expense',expense_pct:0,deduction_kind:'none',months:Array.from({length:12},(_,i)=>i+1),day:1,lag:0}];x.monthly_sales.forEach(m=>m.amount=0);x.tax_funds=[];return x;};
+const fixture=t=>{const db=openLedger(':memory:');ensurePlanner(db);t.after(()=>db.close());return db;};
+const december=x=>{Object.assign(x.monthly_sales[11],{amount:1500000,receipt_date:'2027-01-01',receipt_precision:'month'});return x;};
+test('12月売上・年末売掛金・翌年1月入金を分離し、入金月を変えても年の税額は変わらない',()=>{
+ const x=december(plan(2026)),before=structuredClone(x),r=calculatePlanner(x);assert.equal(r.tax_basis.revenue_yen,1500000);assert.equal(r.monthly[11].sales,1500000);assert.equal(r.monthly[11].receipts,0);assert.equal(r.monthly[11].receivables_end_yen,1500000);assert.equal(r.receivables.year_end.total_yen,1500000);assert.equal(r.events.find(e=>e.kind==='receipts'&&e.amount).date,'2027-01-31');assert.equal(r.events.find(e=>e.kind==='receipts'&&e.amount).receipt_precision,'month');assert.deepEqual(x,before);const old=structuredClone(x);old.monthly_sales[11].receipt_date='2026-12-28';delete old.monthly_sales[11].receipt_precision;const prior=calculatePlanner(old);assert.deepEqual(r.taxes,prior.taxes);assert.equal(prior.summary.annual_receipts_yen-r.summary.annual_receipts_yen,1500000);
+});
+test('前年の回収予定は翌年の入金に一度だけ引き継ぎ、当年売上・税額に加えない',t=>{
+ const db=fixture(t),prior=savePlanner(db,{request_key:'prior',input:december(plan(2026))});duplicatePlanner(db,{id:prior.id,name:'同じ年の別案'});const x=plan(2027),a=plannerActuals(db,2027,'2027-01-15'),r=calculatePlanner(x,a);assert.equal(a.opening_receivables.length,1);assert.equal(r.monthly[0].receipts,1500000);assert.equal(r.monthly[0].sales,0);assert.equal(r.tax_basis.revenue_yen,0);assert.equal(r.events.filter(e=>e.carry).length,1);assert.equal(r.events.find(e=>e.carry).sales_year,2026);
+});
+test('ホームの12月資金に翌年入金を足さず、翌年1月にも同じ参照で表示する',t=>{
+ const db=fixture(t),p=savePlanner(db,{request_key:'prior',input:december(plan(2026))});savePlanner(db,{request_key:'next',input:plan(2027)});const dec=dashboardState(db,{month:'2026-12',scenario_id:p.id},'2026-12-15'),receipt=dec.agenda.find(r=>r.type==='receipt');assert.equal(receipt.date,'2027-01-31');assert.equal(receipt.date_precision,'month');assert.equal(dec.cash.pace.change_yen,0);assert.equal(dec.receivables.year_end.total_yen,1500000);const jan=dashboardState(db,{month:'2027-01'},'2027-01-15');assert.equal(jan.cash.pace.change_yen,1500000);assert.equal(jan.agenda.filter(r=>r.type==='receipt').length,1);assert.equal(jan.agenda[0].source_scenario_id,p.id);
+});
+test('売掛金の回収仕訳を、発生年度が違う場合も新売上の代理値にしない',t=>{
+ const db=fixture(t),post=(date,debit,credit)=>postEntry(db,{occurred_on:date,description:'前年の請求・回収',lines:[{account_id:debit,debit_yen:1500000,credit_yen:0},{account_id:credit,debit_yen:0,credit_yen:1500000}]},{entryNo:date,status:'posted'});post('2026-12-31',3,8);post('2027-01-10',2,3);const x=buildYearEndForecast(db,plan(2027),plannerActuals(db,2027,'2027-11-27'),{sales_forecast:{12:0}}),r=calculatePlanner(x);assert.equal(x.forecast_basis.receipt_proxy,0);assert.equal(r.tax_basis.revenue_yen,0);assert.equal(r.monthly[0].receipts,1500000);assert.match(x.forecast_basis.receipt_review[0].basis,/回収仕訳/);
+});
+test('同額の実入金候補が来ても自動で回収済みとせず、予定を二重加算しない',t=>{
+ const db=fixture(t);savePlanner(db,{request_key:'prior',input:december(plan(2026))});savePlanner(db,{request_key:'next',input:plan(2027)});importRows(db,[{source:'moneytree-mcp',source_account:'銀行',external_id:'possible',occurred_on:'2027-01-10',description:'取引先から入金',amount_yen:1500000,category:'事業・副業'}]);const a=plannerActuals(db,2027,'2027-01-15');assert.equal(a.opening_receivables[0].needs_review,true);assert.equal(a.opening_receivables[0].state,'forecast');const x=buildYearEndForecast(db,{...plan(2027),as_of:'2027-01-15'},a,{sales_forecast:{12:0}}),r=calculatePlanner(x,a);assert.equal(r.tax_basis.revenue_yen,null);assert.equal(r.monthly[0].sales,0);assert.equal(r.events.filter(e=>e.kind==='receipts'&&e.amount===1500000).length,1);assert.ok(r.unknown.includes('前年売掛金の回収照合'));const d=dashboardState(db,{month:'2027-01'},'2027-01-15');assert.equal(d.cash.receivables_unresolved,true);assert.equal(d.cash.pace.change_yen,null);assert.ok(d.agenda.some(r=>r.action==='receivable'));assert.ok(!d.agenda.some(r=>r.type==='receipt'&&r.amount_yen===1500000));
+});
+test('着地予測を作り直しても、本人指定の翌年入金月を同月入金に戻さない',t=>{
+ const db=fixture(t);savePlanner(db,{request_key:'prior',input:december(plan(2026))});const rebuilt=yearEndPlanner(db,{year:2026,as_of:'2026-11-27',sales_forecast:{12:1500000}});assert.equal(rebuilt.input.monthly_sales[11].receipt_date,'2027-01-31');assert.equal(rebuilt.input.monthly_sales[11].receipt_precision,'month');assert.equal(rebuilt.result.monthly[11].receipts,0);
+});
+test('前年案の変更を過去の保存版へ遡及せず、実績再読込時だけ最新参照を採用する',t=>{
+ const db=fixture(t),p=savePlanner(db,{request_key:'prior',input:december(plan(2026))}),next=savePlanner(db,{request_key:'next',input:plan(2027)});const changed=structuredClone(p.input);changed.monthly_sales[11].receipt_date='2027-02-01';savePlanner(db,{id:p.id,expected_version:p.version,base_version:p.version,request_key:'change',reason:'入金を2月へ',input:changed});assert.equal(plannerScenario(db,next.id).result.events.find(e=>e.carry).date,'2027-01-31');const refreshed=savePlanner(db,{id:next.id,expected_version:next.version,base_version:next.version,request_key:'refresh',reason:'売掛予定を読み直す',refresh_actuals:true,input:next.input});assert.equal(refreshed.result.events.find(e=>e.carry).date,'2027-02-28');assert.equal(refreshed.result.tax_basis.revenue_yen,0);assert.equal(plannerScenario(db,next.id,1).result.events.find(e=>e.carry).date,'2027-01-31');
+});
+test('月だけの予定を月末へ正規化し、不正な指定精度を拒否する',()=>{
+ const x=december(plan(2026));x.monthly_sales[11].receipt_date='2027-02-01';assert.equal(validatePlanner(x).monthly_sales[11].receipt_date,'2027-02-28');x.monthly_sales[11].receipt_precision='approx';assert.throws(()=>validatePlanner(x),/選択値/);
+});

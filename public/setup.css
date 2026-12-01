@@ -1,0 +1,3 @@
+.setup-page{max-width:780px;margin:2rem auto;padding:1.5rem}.setup-page h1{font-size:2rem}.setup-eyebrow{color:var(--accent,#a64326);font-weight:700}.setup-page form,.setup-page section{border-top:2px solid currentColor;padding:1.25rem 0;margin-top:1.25rem}.setup-page input{display:block;max-width:18rem;margin:.5rem 0}.setup-page button,.setup-page .button{margin:.5rem .5rem .5rem 0}.setup-page li{margin:.65rem 0}.setup-page [role=status]:not(:empty){padding:.8rem;border-left:3px solid currentColor;background:#fff8e7}
+
+.setup-rule{display:flex;align-items:end;gap:.75rem;flex-wrap:wrap}.setup-rule label{display:block}.setup-rule select{display:block;margin:.5rem 0}.setup-page details{margin:1rem 0}

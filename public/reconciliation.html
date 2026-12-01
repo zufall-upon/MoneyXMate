@@ -1,0 +1,11 @@
+<!doctype html><html lang="ja"><head><link rel="icon" type="image/png" href="/favicon.png?v=bc0dfe3c"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>残高の照合・修正履歴 | MoneyOwn</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/shell.css"><link rel="stylesheet" href="/daily-import.css"><link rel="stylesheet" href="/accents.css"><link rel="stylesheet" href="/theme.css"><noscript><style>body.app-loading{visibility:visible}</style></noscript><script type="module" src="/shell.js"></script></head>
+<body class="app-loading"><header><h1>残高の照合・修正履歴</h1><a class="header-link" href="/">カレンダーへ戻る</a></header><main id="reconciliationPage">
+<nav class="management-nav"><a href="/planner">生活費・税金の見通し</a><a href="/books">帳簿の検索・出力</a><a href="/closing">家事按分・固定資産台帳</a></nav>
+<form class="toolbar" id="reconciliationForm"><label>年度 <input type="number" id="reconciliationYear" min="1900" max="2200" required></label><button>表示</button><a id="reconciliationExport">修正履歴・確認項目を保存</a></form>
+<p id="reconciliationMessage" role="status"></p><p>MFから取り込んだ仕訳・原本は保全し、補助科目の修正は変更前後と根拠を記録しています。取得計上漏れの補正は、追加仕訳として区別して表示します。</p>
+<section class="adjustment-card"><h2 id="openingReadiness"></h2><p id="openingReason"></p><ul id="openingBlockers"></ul></section>
+<h2>車両・前払金・未払金の修正前後</h2><p>取込済みの年内仕訳を集計した比較です。年末の実残高との照合が済むまでは確定残高として利用できません。</p><div id="balanceComparison"></div>
+<h2>確認できたこと・残っていること</h2><div id="reconciliationCases"></div>
+<h2>追加した補正仕訳</h2><div id="correctionEntries"></div>
+<h2>補助科目の修正履歴</h2><div id="lineRevisions"></div>
+</main><script type="module" src="/reconciliation.js"></script></body></html>

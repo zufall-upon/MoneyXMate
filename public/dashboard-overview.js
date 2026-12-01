@@ -1,0 +1,25 @@
+import {esc,yen} from './entry-form.js';
+import {basisLink} from './dashboard-evidence.js';
+const money=n=>n==null?'未設定':yen(n),signed=n=>n==null?'確認待ち':(n>0?'+':'')+yen(n);
+export function incomeCards(data){
+  const o=data.overview;if(!o)return '';const proof=(key,label)=>basisLink(data,key,label),b=data.budget;
+  return `<article class="dash-income-card" data-accent="income"><h3>↓ 今月入ったお金</h3><strong>${proof('overview-income',money(o.income.total_yen))}</strong><div class="dash-income-parts">${o.income.parts.filter(p=>p.rows.length).map(p=>`<span>${esc(p.label)} ${proof('income-kind:'+p.kind,money(p.amount_yen))}</span>`).join('')}</div></article>`
+    +`<article class="dash-income-card" data-accent="spending"><h3>↑ 今月使ったお金</h3><strong>${proof('spent',money(b.spent_yen))}</strong><div class="dash-income-parts"><span>銀行・現金等 ${proof('bank-spending',money(b.bank_spending_yen))}</span><span>カード利用 ${proof('card-usage',money(b.card_usage_yen))}</span></div><p>カードは使った日・引落を重ねない</p></article>`
+    +`<article class="dash-income-card" data-accent="${o.net_yen<0?'negative':'positive'}"><h3>＝ 差引収支</h3><strong class="${o.net_yen<0?'negative':'dash-positive'}">${proof('overview-net',signed(o.net_yen))}</strong><p>入ったお金 − 使ったお金</p><p>積立・証券入金は別枠</p></article>`;
+}
+export function incomeAllocationNote(data){
+  const o=data.overview;if(!o)return '';const proof=(key,label)=>basisLink(data,key,label),eligible=o.income.rows.filter(r=>r.eligible_extra&&(r.kind!=='rebate'||o.additions.allocations.some(a=>a.source_id===r.source_id)));
+  const rows=eligible.map(r=>{const a=o.additions.allocations.find(a=>a.source_id===r.source_id),amount=a?.amount_yen||0;return `<span>${proof('income-source:'+r.source_id,r.label+' '+money(r.amount_yen))} → 追加予算 ${proof('income-use:'+r.source_id,money(amount))}${amount<r.amount_yen?'（未充当 '+proof('income-unallocated:'+r.source_id,money(r.amount_yen-amount))+'）':''}</span>`;});
+  return rows.join('')+(o.additions.invalid.length?`<span class="dash-income-warning">${proof('budget-extra-invalid','充当を保留 '+o.additions.invalid.length+'件')}</span>`:'')+`<button type="button" class="secondary" data-income-allocation${!data.scenario?' disabled':''}>追加枠を設定</button>`;
+}
+export function incomeForecasts(data){
+  const o=data.overview;if(!o)return '';const proof=(key,label)=>basisLink(data,key,label);
+  return [['pace','↗ 今のペース'],['within',o.comparison.after_fixed_yen<0?'◎ これから変動費を使わない場合':'◎ 残り予算を守る場合']].map(([key,title])=>{const f=o.forecasts[key],cash=o.cash[key==='within'?'within_budget':'pace'];return `<article data-accent="${f.net_yen==null?'info':f.net_yen<0?'negative':'positive'}"><h3>${proof('overview-'+key+'-variable',title)}</h3><div class="dash-forecast-result"><span>月末の差引収支</span><strong class="${f.net_yen<0?'negative':'dash-positive'}">${proof('overview-'+key+'-net',signed(f.net_yen))}</strong></div><div class="dash-income-forecast-lines"><span>収入見込み ${proof('overview-'+key+'-income',money(f.income_yen))}</span><span>支出見込み ${proof('overview-'+key+'-spending',money(f.spending_yen))}</span><span>調整後予算との差 ${proof('overview-'+key+'-gap',signed(f.budget_gap_yen))}</span></div><span class="dash-cash">${o.cash.confirmed?'月末の口座残高 '+proof('overview-'+key+'-balance',money(cash.balance_yen)):'ここから月末の口座増減 '+proof('overview-'+key+'-cash',signed(cash.change_yen))}</span></article>`;}).join('');
+}
+export function allocationForm(data){
+  const o=data.overview,active=new Map(o.additions.allocations.map(a=>[a.source_id,a.amount_yen])),rows=o.income.rows.filter(r=>r.eligible_extra),proof=(key,label)=>basisLink(data,key,label);
+  return `<p>${esc(data.month.replace('-','/'))}・${esc(data.scenario.name)}。受け取った額のうち、今月の支出に充てる分を設定します。通常予算と入金実績は保持します。</p>`+(rows.length?`<div class="dash-income-allocation-list">${rows.map(r=>`<div class="dash-income-allocation-row"><div><strong>${proof('income-source:'+r.source_id,r.label)}</strong><span>${esc(r.date.replaceAll('-','/'))} ／ 入金 ${esc(money(r.amount_yen))}</span></div><label>追加予算に充てる額<input type="text" inputmode="numeric" autocomplete="off" data-income-use="${r.source_id}" aria-label="${esc(r.label)}の追加予算" value="${esc((active.get(r.source_id)||0).toLocaleString('ja-JP'))}"></label><div class="dash-income-shortcuts"><button type="button" class="secondary" data-income-fill="${r.source_id}" data-income-value="${r.amount_yen}">全額</button><button type="button" class="secondary" data-income-fill="${r.source_id}" data-income-value="0">使わない</button></div></div>`).join('')}</div>`:'<p>この月に追加枠へ充てられる臨時収入はありません。</p>')+(o.additions.invalid.length?'<p class="dash-income-warning">保留中の旧設定 '+o.additions.invalid.length+'件は、今回の保存で解除します。過去の記録は残ります。</p>':'')+'<p id="dashIncomePreview" class="dash-income-preview" aria-live="polite"></p><p>'+proof('budget-extra-history','追加枠の変更履歴を確認')+'</p>';
+}
+export function readIncomeAmount(value){
+  const text=String(value).normalize('NFKC').trim().replace(/[¥￥円,\s]/g,'');if(!/^\d*$/.test(text))throw Error('追加予算は0円以上の整数で入力してください');const amount=Number(text||0);if(!Number.isSafeInteger(amount))throw Error('追加予算の金額が大きすぎます');return amount;
+}

@@ -1,0 +1,286 @@
+#plannerPage{max-width:none}#plannerPage input,#plannerPage select,#plannerPage textarea{font-size:16px;padding:5px 7px;max-width:100%}#plannerPage button{white-space:nowrap}.plan-top,.plan-heading{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:end;background:#fff;padding:9px 10px;border:1px solid var(--line);border-radius:3px}.plan-top label,.plan-heading label{display:flex;flex-direction:column;gap:3px;font-size:16px;min-width:0}.plan-top select{min-width:210px;max-width:360px}.import-excel{margin-left:auto;font-size:16px}.import-excel input{max-width:210px;font-size:16px}.plan-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}.plan-tabs button{background:#edf2ef;color:#244f3c}.plan-tabs button[aria-selected=true]{background:var(--green);color:#fff}#plannerPage section{margin:10px 0}#plannerPage .plan-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.plan-summary small{display:block;font-size:16px;color:var(--muted);margin-top:3px;line-height:1.4}#plannerPage .plan-summary b{font-size:16px;margin-top:3px}.plan-summary span{font-size:16px}#plannerPage details{margin:6px 0}#plannerPage summary{font-size:16px;padding:4px 0}#plannerPage .hint{color:var(--muted);font-size:16px;line-height:1.5;max-width:1000px}#plannerMessage{color:var(--green);font-size:16px;margin:6px 0}#plannerMessage:empty{display:none}#plannerMessage.error{color:#a33222}#plannerPage .table-scroll{margin:6px 0}#plannerPage table{border-collapse:collapse;width:100%;background:#fff;font-size:16px;line-height:1.4}#plannerPage th,#plannerPage td{padding:6px 7px;border-bottom:1px solid #e3e8e4;text-align:left;vertical-align:top}#plannerPage th{background:#edf2ef;white-space:nowrap;font-size:16px;font-weight:650;color:#44584b}#plannerPage td small{display:block;color:var(--muted);font-size:16px;margin-top:3px}#plannerPage table input[type=number]{width:100px}#plannerPage table input[type=text]{width:145px}#plannerPage .number{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}#plannerPage .negative{color:#a33222}#plannerPage .row-options{background:#f7f9f7}#plannerPage .row-options>td{padding:5px 8px}#plannerPage .inline-fields{display:flex;flex-wrap:wrap;gap:7px 10px;align-items:end}#plannerPage .inline-fields label{display:flex;flex-direction:column;gap:3px;font-size:16px}#plannerPage .row-options input{width:140px}#plannerPage .row-options .wide-input{width:280px}#plannerPage .delete-row{background:#f7ece7;color:#893d2d;border:1px solid #e7cfc2;padding:4px 7px;min-height:28px}.note-label textarea{width:100%}#compareChoices{display:flex;gap:8px 16px;flex-wrap:wrap;margin:8px 0}#compareChoices label{font-size:16px}#sheetCells{max-height:560px}#sheetCells td{white-space:pre-wrap;overflow-wrap:anywhere;max-width:550px}.dirty-label{color:#916214;font-size:16px}#taxSources{display:flex;flex-wrap:wrap;gap:7px 12px;margin-top:8px}#taxSources a{color:var(--green);font-size:16px}#planUnknown{font-size:16px;line-height:1.5}#planUnknown:empty{display:none}.year-actions{padding:7px 9px;background:#edf2ef;border:1px solid var(--line);border-radius:3px;margin:8px 0}.year-actions span{font-size:16px;color:#466351}#planName{width:260px}#planYear{width:95px}#asOf,#balanceDate{width:170px}#saveReason{width:260px}.forecast-evidence{background:#fff;border:1px solid var(--line);padding:10px;border-radius:3px;margin:10px 0}.forecast-evidence h2{margin:0 0 6px}.forecast-evidence p{color:var(--muted);font-size:16px;line-height:1.5}.forecast-evidence td{font-size:16px}#plannerPage .closing-form{gap:7px 10px;padding:9px}#plannerPage .closing-form label{font-size:16px}#taxConfirmed,#balanceConfirmed{vertical-align:middle}#taxConfirmed+span,#balanceConfirmed+span{font-size:16px}#plannerPage label:has(>#taxConfirmed),#plannerPage label:has(>#balanceConfirmed){font-size:16px}
+@media(max-width:1150px){#plannerPage .plan-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.import-excel{margin-left:0}#planName{width:220px}}
+@media(max-width:650px){#plannerPage .plan-summary{grid-template-columns:1fr 1fr}.plan-top,.plan-heading{padding:7px;gap:6px}.plan-top select{min-width:160px;width:100%}.plan-summary b{font-size:16px}.plan-tabs button{font-size:16px}#planName{width:100%}#saveReason{width:180px}}@media screen{
+#plannerPage table,#plannerPage th,#plannerPage td{font-size:16px;line-height:1.15}#plannerPage th{padding:4px 6px;white-space:normal}#plannerPage td{padding:2px 6px;white-space:normal;overflow-wrap:anywhere}#plannerPage th,#plannerPage td{border-right:1px solid #e3e8e4}#plannerPage th:last-child,#plannerPage td:last-child{border-right:0}#plannerPage tbody tr:nth-child(even){background:#f6f8f6}#plannerPage tbody tr:hover{background:#eaf2ed}#plannerPage td small{font-size:16px;line-height:1.15;margin-top:1px}#plannerPage .number{white-space:nowrap}#plannerPage input,#plannerPage select,#plannerPage textarea{font-size:16px;min-height:28px;padding:3px 5px}#plannerPage .plan-summary>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:2px 8px;padding:6px 8px}#plannerPage .plan-summary b{font-size:18px;margin-top:0;line-height:1.2;overflow-wrap:anywhere}#plannerPage .plan-summary small{grid-column:1/-1;font-size:16px;margin:0;line-height:1.2}.plan-top,.plan-heading{padding:6px 8px;gap:5px 8px}.plan-top label,.plan-heading label{font-size:16px;gap:2px}.year-actions{padding:4px 7px;margin:5px 0}#plannerPage section{margin:8px 0}#plannerPage .table-scroll{margin:4px 0}#plannerPage .closing-form{padding:7px;gap:5px 8px}#plannerPage .closing-form label{font-size:16px}#plannerPage .inline-fields{gap:5px 8px}#plannerPage .inline-fields label{font-size:16px;gap:2px}#plannerPage .row-options>td{padding:3px 6px}.forecast-evidence{padding:7px;margin:8px 0}.forecast-evidence p,#plannerPage .hint{font-size:16px;line-height:1.25}#plannerPage .delete-row{padding:2px 5px;min-height:26px}#plannerPage .toolbar{margin:6px 0}
+}
+/* Tax reading order: outcome, preparation, then optional conditions. */
+#plannerPage .plan-picker{flex:1 1 320px;min-width:0}
+#plannerPage .plan-picker select{width:100%;max-width:620px;min-width:0}
+#plannerPage .plan-top{align-items:center}
+#plannerPage .plan-management{margin:0 0 0 auto}
+#plannerPage .plan-management[open]{flex-basis:100%;margin:2px 0 0;padding-top:4px;border-top:1px solid var(--line)}
+#plannerPage .plan-management>div{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
+#plannerPage .planner-actions{align-items:center;gap:6px 10px}
+#plannerPage .planner-actions label{display:flex;align-items:center;gap:6px}
+#plannerPage #saveReason{width:190px}
+#plannerPage #planContext{color:var(--muted);font-size:16px}
+#plannerPage .plan-settings{margin:3px 0 8px}
+#plannerPage .plan-settings>summary{font-weight:400}
+#plannerPage .tax-page{font-size:16px}
+#plannerPage .tax-page>h2{font-size:18px;margin:8px 0 4px}
+#plannerPage .tax-view-status{color:#53675b;line-height:1.35;margin:4px 0 8px}
+#plannerPage .tax-view-status.is-stale{color:#855b13;background:#fff6df;border-left:3px solid #c28d32;padding:6px 8px}
+#plannerPage .tax-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 10px}
+#plannerPage .tax-metric{display:flex;flex-direction:column;gap:4px;padding:9px 10px;background:#fff;border:1px solid var(--line);border-top:3px solid #b7c8bd;border-radius:3px;min-width:0}
+#plannerPage .tax-metric>strong{font-size:20px;line-height:1.2;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+#plannerPage .tax-metric>span{font-size:16px;line-height:1.3;overflow-wrap:anywhere}
+#plannerPage .tax-metric>span:last-child{color:#53675b}
+#plannerPage .tax-metric[data-tax-total=refund]{border-top-color:#599874}
+#plannerPage #taxResult{border:1px solid var(--line)}
+#plannerPage #taxResult table{min-width:0;width:100%;table-layout:fixed;line-height:1.35}
+#plannerPage #taxResult caption{text-align:left;padding:6px 8px;background:#f2f5f2;color:#53675b;font-size:16px;line-height:1.3}
+#plannerPage #taxResult .tax-name-col{width:15%}
+#plannerPage #taxResult .tax-amount-col{width:20%}
+#plannerPage #taxResult .tax-date-col{width:22%}
+#plannerPage #taxResult td,#plannerPage #taxResult th{padding:7px 8px;font-size:16px;line-height:1.35;vertical-align:top;word-break:normal;overflow-wrap:anywhere}
+#plannerPage #taxResult tbody th{background:transparent;color:#20352a;font-weight:600}
+#plannerPage #taxResult td.number{white-space:nowrap;overflow-wrap:normal}
+#plannerPage #taxResult .tax-direction{display:block;font-size:16px;font-weight:400;color:#53675b;margin-bottom:2px}
+#plannerPage #taxResult td strong{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
+#plannerPage #taxResult .tax-refund strong{color:#245f43}
+#plannerPage .tax-link{display:inline;background:transparent;color:#225e47;border:0;padding:0;margin:0;min-height:0;font-size:16px;font-weight:400;text-decoration:underline;white-space:normal}
+#plannerPage .tax-donation-note{margin:8px 0;padding:5px 8px;border-left:3px solid #b7c8bd;line-height:1.35;color:#42594a}
+#plannerPage .tax-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 4px}
+#plannerPage .tax-section-heading h2{font-size:18px;margin:0}
+#plannerPage .fund-guidance{font-size:16px;color:#53675b;line-height:1.35;margin:4px 0 8px}
+#plannerPage .fund-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#plannerPage .fund-card{border:1px solid var(--line);background:#fff;border-radius:3px;padding:8px 10px;min-width:0}
+#plannerPage .fund-card-heading{display:flex;flex-direction:column;gap:3px;padding-bottom:7px;border-bottom:1px solid #e3e8e4}
+#plannerPage .fund-card-heading h3{font-size:16px;margin:0;overflow-wrap:anywhere}
+#plannerPage .fund-card-heading>span{color:#53675b;font-size:16px;line-height:1.3}
+#plannerPage .fund-card dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
+#plannerPage .fund-card dl>div{min-width:0}
+#plannerPage .fund-card dt{font-size:16px;line-height:1.3;color:#53675b;margin:0 0 4px}
+#plannerPage .fund-card dd{font-size:18px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums;margin:0;white-space:nowrap}
+#plannerPage .fund-plan-note{font-size:16px;color:#53675b;line-height:1.3;margin:3px 0 6px}
+#plannerPage .fund-manual-note{font-size:16px;color:#855b13;line-height:1.35;margin:7px 0}
+#plannerPage [data-tax-proof]{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
+#plannerPage [data-tax-proof]:hover{color:#225e47;text-decoration-thickness:2px}
+#plannerPage .tax-evidence{padding:8px 10px;margin:10px 0;background:#fff;border:1px solid var(--line);border-left:3px solid #6e9680;border-radius:3px}
+#plannerPage .tax-evidence p,#plannerPage .tax-evidence li{font-size:16px;line-height:1.4}
+#plannerPage .tax-evidence .proof-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;margin:8px 0 5px}
+#plannerPage .proof-heading h3{margin:0;font-size:18px}
+#plannerPage .proof-heading>span{font-size:16px;color:#53675b}
+#plannerPage .tax-evidence .proof-table{min-width:0;table-layout:auto;font-size:16px;line-height:1.3}
+#plannerPage .tax-evidence .proof-table th,#plannerPage .tax-evidence .proof-table td{padding:5px 7px;font-size:16px;line-height:1.3;overflow-wrap:anywhere;vertical-align:top}
+#plannerPage .tax-evidence .proof-table tbody th{font-weight:500;background:transparent}
+#plannerPage .tax-evidence .proof-table .number{white-space:nowrap;overflow-wrap:normal}
+#plannerPage .tax-evidence code{white-space:normal;overflow-wrap:anywhere;font-size:16px}
+#plannerPage .proof-official{display:flex;flex-wrap:wrap;gap:6px 14px;margin:5px 0 10px}
+#plannerPage .proof-official-heading{font-weight:600;font-size:16px;margin-top:10px}
+#plannerPage .proof-flags{border-left:3px solid #cba450;background:#fffaf0;padding:5px 8px;margin:10px 0}
+#plannerPage .proof-flags ul{padding-left:23px;margin:5px 0}
+#plannerPage .proof-component,#plannerPage .proof-checks{border-top:1px solid var(--line);padding-top:6px;margin:8px 0}
+#plannerPage .fund-inactive{grid-column:1/-1;border-bottom:1px solid var(--line);margin:0;padding:3px 0}
+#plannerPage .fund-inactive>summary{display:list-item;color:#53675b;font-weight:400;line-height:1.35}
+#plannerPage .fund-inactive>summary span+span{margin-left:12px}
+#plannerPage .fund-field-grid,#plannerPage .tax-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin:8px 0}
+#plannerPage .fund-field-grid label,#plannerPage .tax-field-grid label{display:flex;flex-direction:column;gap:3px;font-size:16px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+#plannerPage .fund-field-grid input,#plannerPage .fund-field-grid select,#plannerPage .tax-field-grid input,#plannerPage .tax-field-grid select{width:100%;min-width:0;max-width:100%;font-size:16px}
+#plannerPage .field-help{display:block;color:#53675b;font-size:16px;line-height:1.3}
+#plannerPage .fund-editor-actions,#plannerPage .tax-settings-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
+#plannerPage .tax-settings-actions>span{font-size:16px;color:#53675b}
+#plannerPage .tax-settings,#plannerPage .tax-breakdown{border-top:1px solid var(--line);padding-top:8px;margin:14px 0 6px}
+#plannerPage .tax-settings>summary,#plannerPage .tax-breakdown>summary{font-weight:600}
+#plannerPage .tax-settings-note{font-size:16px;color:#53675b;line-height:1.35;margin:7px 0}
+#plannerPage .tax-field-group{border:0;border-bottom:1px solid #e3e8e4;margin:10px 0;padding:0 0 6px;min-width:0}
+#plannerPage .tax-field-group legend{font-size:16px;font-weight:650;color:#203d31;padding:0}
+#plannerPage .tax-check,#plannerPage .tax-field-grid .tax-check{display:flex;flex-direction:row;align-items:center;gap:7px;font-size:16px;line-height:1.35}
+#plannerPage .tax-check input[type=checkbox]{width:18px;height:18px;min-height:18px;flex:none;padding:0;margin:0}
+#plannerPage .tax-field-grid>[hidden]{display:none!important}
+#plannerPage .tax-extra-settings{padding:4px 0;margin:7px 0 12px}
+#plannerPage .import-excel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+@media(max-width:1050px){#plannerPage .fund-list{grid-template-columns:1fr}#plannerPage .tax-summary{gap:6px}#plannerPage .tax-metric{padding:7px 8px}}
+@media(max-width:700px){#plannerPage .tax-summary{grid-template-columns:1fr}#plannerPage .tax-metric{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 8px}#plannerPage .tax-metric>span:last-child{grid-column:1/-1}#plannerPage .fund-field-grid,#plannerPage .tax-field-grid{grid-template-columns:1fr}#plannerPage #taxResult table{min-width:500px}#plannerPage .planner-actions label{flex-wrap:wrap}#plannerPage #saveReason{width:160px}#plannerPage .fund-card dl{gap:4px}}
+
+/* Expense reading order: category totals, searchable descriptions, source records. */
+#plannerPage .expense-view{font-size:16px;line-height:1.25}
+#plannerPage .expense-view h4{font-size:18px;margin:12px 0 4px}
+#plannerPage .expense-view p{font-size:16px;line-height:1.3;margin:5px 0}
+#plannerPage .expense-totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+#plannerPage .expense-totals>div{display:flex;flex-direction:column;gap:3px;padding:6px 8px;border:1px solid var(--line);background:#f5f8f5;min-width:0}
+#plannerPage .expense-totals span{font-size:16px;color:#53675b}
+#plannerPage .expense-totals strong{font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#plannerPage .expense-view .expense-help{color:#53675b}
+#plannerPage .expense-view table{width:100%;table-layout:fixed;font-size:16px;line-height:1.25}
+#plannerPage .expense-view table th,#plannerPage .expense-view table td{font-size:16px;line-height:1.25;padding:4px 6px;vertical-align:top;word-break:normal;overflow-wrap:anywhere;white-space:normal}
+#plannerPage .expense-view .expense-account-table{min-width:620px}
+#plannerPage .expense-view .expense-detail-table{min-width:760px}
+#plannerPage .expense-view .expense-money-col{width:112px}
+#plannerPage .expense-view .expense-date-col{width:108px}
+#plannerPage .expense-view .expense-account-col{width:160px}
+#plannerPage .expense-view .expense-count-col{width:56px}
+#plannerPage .expense-view .expense-share-col{width:104px}
+#plannerPage .expense-view td.number{white-space:nowrap;overflow-wrap:normal;text-align:right;font-variant-numeric:tabular-nums}
+#plannerPage .expense-account-table tfoot th,#plannerPage .expense-account-table tfoot td{border-top:2px solid #b6cbbd;background:#edf2ef;font-weight:650}
+#plannerPage .expense-view .expense-account-link{display:inline;background:transparent;color:#225e47;border:0;padding:0;margin:0;min-height:0;font-size:16px;line-height:1.25;text-align:left;text-decoration:underline;white-space:normal;overflow-wrap:anywhere}
+#plannerPage .expense-sub,#plannerPage .expense-scope,#plannerPage .expense-source,#plannerPage .expense-memo,#plannerPage .expense-counter,#plannerPage .expense-rate{display:block;font-size:16px;line-height:1.25;margin-top:2px}
+#plannerPage .expense-account-table .expense-sub{display:inline;margin-left:8px}
+#plannerPage .expense-sub,#plannerPage .expense-scope,#plannerPage .expense-counter{color:#53675b}
+#plannerPage .expense-account-name{font-size:16px;font-weight:600}
+#plannerPage .expense-view .expense-date{white-space:nowrap;overflow-wrap:normal}
+#plannerPage .expense-description{white-space:pre-wrap!important}
+#plannerPage .expense-rate{white-space:nowrap;font-weight:400;color:#53675b}
+#plannerPage .expense-filters{display:flex;flex-wrap:wrap;align-items:end;gap:6px 8px;padding:7px;background:#f2f5f2;border:1px solid var(--line)}
+#plannerPage .expense-filters label{display:flex;flex-direction:column;gap:2px;font-size:16px;line-height:1.25;min-width:0}
+#plannerPage .expense-filters input,#plannerPage .expense-filters select{font-size:16px;width:100%;min-height:28px;margin:0;padding:3px 5px}
+#plannerPage .expense-filters label:has([data-expense-field=account]){flex:1 1 210px}
+#plannerPage .expense-filters label:has([data-expense-field=query]){flex:2 1 240px}
+#plannerPage .expense-filters [data-expense-field=sort]{width:170px}
+#plannerPage .expense-filters [data-expense-field=scope]{width:160px}
+#plannerPage .expense-filters [data-expense-field=month]{width:90px}
+#plannerPage .expense-filters [data-expense-field=limit]{width:92px}
+#plannerPage .expense-filters .expense-check{display:flex;flex-direction:row;align-items:center;gap:6px;min-height:28px}
+#plannerPage .expense-filters input[type=checkbox]{width:18px;height:18px;min-height:18px;margin:0;padding:0;flex:none}
+#plannerPage .expense-view button.secondary{font-size:16px;min-height:28px;padding:3px 7px;line-height:1.25}
+#plannerPage .expense-result-count{color:#294f3b;font-variant-numeric:tabular-nums}
+#plannerPage .expense-candidate-note{border-left:3px solid #cba450;padding:4px 7px;background:#fffaf0}
+#plannerPage .expense-duplicate{display:block;font-size:16px;color:#815e1d;margin-top:3px}
+#plannerPage .expense-paging{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:5px 0}
+#plannerPage .expense-origin{margin-top:4px;color:#53675b}
+#plannerPage .expense-origin summary{font-size:16px;font-weight:400}
+#plannerPage .expense-view .expense-origin p{font-size:16px;margin:3px 0;white-space:normal}
+#plannerPage .expense-origin code{overflow-wrap:anywhere;white-space:normal}
+#plannerPage .expense-amount-note,#plannerPage #expenseFutureBasis{margin:8px 0;padding-top:5px;border-top:1px solid var(--line)}
+#plannerPage .expense-month-references{display:flex;flex-wrap:wrap;gap:5px 18px;font-variant-numeric:tabular-nums}
+@media(max-width:1000px){#plannerPage .expense-totals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Spending decisions use complete, identical periods; annual projections stay secondary. */
+#plannerPage .spending-review{background:#fff;border:1px solid var(--line);padding:8px 10px;font-size:16px;line-height:1.25}
+#plannerPage .spending-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:5px 0}
+#plannerPage .spending-heading h2,#plannerPage .spending-heading h3{font-size:18px;margin:0;line-height:1.3}
+#plannerPage .spending-heading h2{margin-right:auto}
+#plannerPage .spending-heading h3{flex:1 1 230px}
+#plannerPage .spending-heading label{display:flex;align-items:center;gap:6px;font-size:16px;line-height:1.25}
+#plannerPage .spending-heading>span{color:#53675b;font-size:16px}
+#plannerPage .spending-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:7px 0}
+#plannerPage .spending-metrics>div{display:flex;flex-direction:column;gap:3px;padding:6px 8px;background:#f4f7f4;border:1px solid var(--line)}
+#plannerPage .spending-metrics span{font-size:16px;color:#53675b}
+#plannerPage .spending-metrics strong{font-size:18px;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+#plannerPage .spending-over{color:#a33c28}
+#plannerPage .spending-caption,#plannerPage .spending-review p{font-size:16px;line-height:1.3;margin:4px 0;color:#53675b}
+#plannerPage td .spending-caption{display:block;margin:2px 0 0}
+#plannerPage .spending-review table{width:100%;table-layout:fixed;line-height:1.25}
+#plannerPage .spending-review th,#plannerPage .spending-review td{font-size:16px;line-height:1.25;padding:4px 6px;white-space:normal;word-break:normal;overflow-wrap:anywhere}
+#plannerPage .spending-review td.number{white-space:nowrap;overflow-wrap:normal;text-align:right;font-variant-numeric:tabular-nums}
+#plannerPage .spending-review .spending-month-table{min-width:500px}
+#plannerPage .spending-review .spending-category-table{min-width:760px}
+#plannerPage .spending-review .spending-service-table{min-width:620px}
+#plannerPage .spending-review .spending-source-table{min-width:760px;table-layout:auto}
+#plannerPage .spending-money-col{width:116px}
+#plannerPage .spending-difference-col{width:124px}
+#plannerPage .spending-cut-col{width:132px}
+#plannerPage .spending-review input[data-spending-cut]{width:110px;max-width:100%;min-height:28px;font-size:16px;padding:3px 5px}
+#plannerPage .spending-review input[data-spending-target]{width:115px;min-height:28px;font-size:16px}
+#plannerPage .spending-detail-link{background:transparent;color:#225e47;text-decoration:underline;font-size:16px;font-weight:500;line-height:1.25;min-height:0;padding:0;border:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+#plannerPage .spending-review .spending-check input{width:18px;height:18px;min-height:18px;margin:0;padding:0;flex:none}
+#plannerPage .spending-review button.secondary{font-size:16px;min-height:28px;padding:3px 7px}
+#plannerPage .spending-review .spending-date{white-space:nowrap;overflow-wrap:normal}
+#plannerPage .spending-trial{border-top:2px solid #b4c8bc;margin-top:12px;padding-top:6px}
+#plannerPage .spending-source{background:#f8faf8;border:1px solid var(--line);margin:8px 0;padding:6px 8px}
+#plannerPage .spending-source h3{font-size:18px;margin:3px 0}
+#plannerPage .spending-method{border-top:1px solid var(--line);margin:8px 0 0;padding-top:5px}
+#plannerPage .spending-method li{font-size:16px;line-height:1.3}
+#plannerPage .spending-stale-note{border-left:3px solid #cba450;background:#fff7e4;padding:5px 8px}
+#plannerPage .annual-outlook{margin:10px 0;border-top:1px solid var(--line);padding-top:6px}
+#plannerPage .annual-outlook>summary{font-size:16px;font-weight:600}
+#plannerPage .forecast-explanation{margin:7px 0}
+@media(max-width:750px){#plannerPage .spending-metrics{gap:4px}#plannerPage .spending-metrics>div{padding:5px}#plannerPage .spending-review{padding:7px}}
+#plannerPage .spending-review .spending-merchant-table{min-width:0;width:100%;table-layout:fixed}
+#plannerPage .spending-review .spending-budget-parts{min-width:680px;width:100%;table-layout:fixed}
+#plannerPage .spending-review .spending-budget-parts{min-width:760px}
+#plannerPage .spending-part-name-col{width:170px}
+#plannerPage .spending-part-actual-col{width:175px}
+#plannerPage .spending-part-actual strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+#plannerPage .spending-match-status{font-size:16px;color:#244f3c;font-weight:600}
+#plannerPage .spending-full-detail[hidden]{display:none!important}
+#plannerPage .spending-full-detail>td{background:#f5f8f5;padding:5px 8px!important}
+#plannerPage .spending-full-detail .spending-part-evidence{margin:0}
+#plannerPage .spending-full-detail .spending-source-table{min-width:680px}
+#plannerPage .spending-full-detail .spending-part-evidence>.table-scroll{margin:5px 0 10px}
+#plannerPage .spending-part-actual{white-space:normal!important}
+#plannerPage .spending-budget-target{outline:2px solid #7ea18b;outline-offset:-2px;background:#f0f7f2}
+#plannerPage .spending-separated{border-top:1px solid var(--line);padding:4px 0}
+#plannerPage .spending-review .spending-source-table{table-layout:fixed}
+#plannerPage .spending-count-col{width:68px}
+#plannerPage .spending-source-date-col{width:110px}
+#plannerPage .spending-source-account-col{width:150px}
+#plannerPage .spending-inline-row[hidden]{display:none!important}
+#plannerPage .spending-review .spending-inline-row>td{padding:0 6px 6px;background:#f5f8f5}
+#plannerPage .spending-review .spending-inline-row details{margin:3px 0}
+#plannerPage .spending-inline-row>td>details>summary{font-size:16px;font-weight:600;padding:4px 0}
+#plannerPage .spending-review .spending-clarification{padding:4px 7px;border-left:3px solid #bc9b52;background:#fffaf0;color:#695021}
+#plannerPage .spending-review .spending-original-records{margin:5px 0}
+#plannerPage .spending-original-records summary{font-size:16px;font-weight:400}
+#plannerPage .spending-original-records>div{border-top:1px solid var(--line);padding:4px 0}
+#plannerPage .spending-review .spending-budget-explanation>td{background:#f6f8f6;padding:3px 6px 6px}
+#plannerPage .spending-budget-change{font-size:16px;line-height:1.3;padding:4px 0;color:#31543e;white-space:normal}
+#plannerPage .spending-budget-explanation details>summary{font-size:16px;font-weight:400;padding:3px 0}
+#plannerPage .spending-review .spending-period-caption{font-size:16px;white-space:nowrap;line-height:1.25}
+
+/* Keep the working list compact; expand one editor across the available width. */
+#plannerPage .planner-actions{position:sticky;top:0;z-index:8;background:#fff;border:1px solid var(--line);padding:6px 8px;box-shadow:0 2px 3px #203d3108}
+#plannerPage .budget-list-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:6px 12px;margin:8px 0 5px}
+#plannerPage .budget-list-toolbar label{display:flex;flex-direction:column;gap:3px}
+#plannerPage .budget-list-toolbar input{width:260px;max-width:100%}
+#plannerPage .budget-list-toolbar>span{color:var(--muted);padding-bottom:4px}
+#plannerPage .budget-list-summary{padding:5px 0;font-variant-numeric:tabular-nums}
+#plannerPage .budget-feedback{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#315b43}
+#plannerPage .budget-feedback:has(>span:empty)>button[hidden]{display:none}
+#plannerPage .budget-list-table{table-layout:fixed;min-width:590px}
+#plannerPage .budget-list-table .budget-amount-col{width:124px}
+#plannerPage .budget-list-table .budget-schedule-col{width:150px}
+#plannerPage .budget-list-table .budget-kind-col{width:90px}
+#plannerPage .budget-list-table .budget-action-col{width:66px}
+#plannerPage .budget-list-table th{white-space:nowrap;overflow-wrap:normal;padding:6px 7px}
+#plannerPage .budget-list-table .budget-list-row>td{padding:4px 7px;vertical-align:middle;line-height:1.3}
+#plannerPage .budget-list-row.is-selected>td{background:#edf4ef;border-bottom-color:#a7bfae}
+#plannerPage .budget-item-name{background:transparent;color:var(--green);border:0;min-height:0;padding:0;text-align:left;white-space:normal;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+#plannerPage .budget-account{display:block;color:var(--muted);font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+#plannerPage .budget-list-table input.budget-money{width:100%;max-width:100%;text-align:right;font-variant-numeric:tabular-nums}
+#plannerPage .budget-editor-row>td{padding:0;background:#f6f9f7}
+#plannerPage .budget-editor{padding:10px 12px;border-left:3px solid #2c6a4d}
+#plannerPage .budget-editor-heading{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:8px}
+#plannerPage .budget-editor-heading h3{margin:0}
+#plannerPage .budget-editor-heading span{color:var(--muted);flex:1;min-width:180px;line-height:1.3}
+#plannerPage .budget-fields,#plannerPage .planner-row-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px 12px;align-items:start}
+#plannerPage .budget-fields label,#plannerPage .planner-row-fields label{display:flex;flex-direction:column;gap:3px;min-width:0;line-height:1.3}
+#plannerPage .budget-list-table .budget-fields input,#plannerPage .budget-fields select,#plannerPage .budget-fields textarea,#plannerPage .planner-row-fields input,#plannerPage .planner-row-fields select{width:100%;max-width:none;min-width:0}
+#plannerPage .budget-name-field,#plannerPage .budget-wide-field{grid-column:span 2}
+#plannerPage .budget-field-hint{color:var(--muted);font-size:16px;line-height:1.3}
+#plannerPage .budget-schedule-preview{padding:6px 8px;border:1px solid #d4e1d7;background:#fff;margin:8px 0;font-variant-numeric:tabular-nums;line-height:1.35}
+#plannerPage .budget-month-picker{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px 8px;margin:8px 0;padding:6px 8px;border:1px solid var(--line)}
+#plannerPage .budget-month-picker label{display:flex;align-items:center;gap:5px;white-space:nowrap}
+#plannerPage .budget-month-picker input,#plannerPage .budget-fields .budget-check input{width:18px;min-height:18px}
+#plannerPage .budget-fields .budget-check{display:flex;flex-direction:row;align-items:center;gap:6px;grid-column:1/-1}
+#plannerPage .budget-once-month{display:flex;align-items:center;gap:8px;margin:8px 0}
+#plannerPage .budget-once-month select{width:100px}
+#plannerPage .budget-editor details{padding:6px 0;border-top:1px solid var(--line);margin:6px 0}
+#plannerPage .budget-editor details>summary{font-weight:500}
+#plannerPage .budget-editor details[open]>summary{margin-bottom:7px}
+#plannerPage .budget-month-amounts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+#plannerPage .budget-month-amounts label{display:flex;flex-direction:column;gap:3px;min-width:0}
+#plannerPage .budget-editor-actions{display:flex;flex-wrap:wrap;gap:6px 10px;margin:8px 0 2px}
+#plannerPage input[aria-invalid=true],#plannerPage select:invalid{border-color:#b43825;background:#fff7f4}
+#plannerPage input:focus-visible,#plannerPage select:focus-visible,#plannerPage textarea:focus-visible{outline:2px solid #53856a;outline-offset:1px}
+#plannerPage .planner-input-table{min-width:650px;table-layout:fixed}
+#plannerPage .planner-input-table .input-date-col{width:155px}
+#plannerPage .planner-input-table .input-money-col{width:130px}
+#plannerPage .planner-input-table .input-mode-col{width:145px}
+#plannerPage .planner-input-table .input-action-col{width:70px}
+#plannerPage .planner-input-table input,#plannerPage .planner-input-table select{width:100%;min-width:0;max-width:none}
+#plannerPage .planner-input-table th{white-space:nowrap;overflow-wrap:normal}
+#plannerPage .planner-input-table td{padding:4px 7px;vertical-align:middle}
+#plannerPage .planner-input-details>td{background:#f5f8f5;padding:10px 12px;border-left:3px solid #a4bfae}
+#plannerPage .planner-input-details[hidden]{display:none!important}
+#plannerPage .planner-input-details .inline-fields{margin-top:8px}
+#plannerPage .planner-row-fields .budget-check{display:flex;flex-direction:row;align-items:center;gap:6px}
+#plannerPage .planner-row-fields .budget-check input{width:18px;min-height:18px}
+#plannerPage #balanceRows table{min-width:650px}
+#plannerPage #balanceRows input{width:100%;min-width:0}
+#plannerPage .unsaved-dialog{width:min(480px,calc(100vw - 32px));border:1px solid var(--line);border-radius:4px}
+#plannerPage .unsaved-dialog h2{margin-top:0}
+@media(max-width:800px){#plannerPage .budget-fields,#plannerPage .planner-row-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#plannerPage .budget-list-table .budget-schedule-col{width:136px}#plannerPage .budget-editor-heading span{flex-basis:100%;order:3}#plannerPage .budget-name-field{grid-column:1/-1}}
+@media(max-width:550px){#plannerPage .budget-fields,#plannerPage .planner-row-fields{grid-template-columns:1fr}#plannerPage .budget-name-field,#plannerPage .budget-wide-field{grid-column:1/-1}#plannerPage .budget-month-picker,#plannerPage .budget-month-amounts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+#plannerPage .spending-review:not(.is-trial) .spending-trial-column{display:none}#plannerPage .spending-review:not(.is-trial) .spending-cut-col{display:none}#plannerPage .spending-extra,#plannerPage .spending-services,#plannerPage .spending-trial{border:1px solid var(--line);padding:7px 9px;margin:10px 0}#plannerPage .spending-review .spending-extra>summary,#plannerPage .spending-review .spending-services>summary,#plannerPage .spending-review .spending-trial>summary{font-weight:600;color:var(--accent-info)}#plannerPage .spending-review .spending-metrics{margin-bottom:8px}

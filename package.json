@@ -1,0 +1,21 @@
+{
+  "name": "moneyownmate",
+  "version": "0.1.0-alpha.3",
+  "private": true,
+  "description": "Offline-first bookkeeping prototype for a Japanese sole proprietor",
+  "scripts": {
+    "start": "node --experimental-sqlite src/server.mjs",
+    "test": "node --experimental-sqlite --test test/*.test.mjs",
+    "mcp:mf": "node --experimental-sqlite src/mcp-cli.mjs moneyforward",
+    "mcp:mt": "node --experimental-sqlite src/mcp-cli.mjs moneytree",
+    "post:mf": "node --experimental-sqlite src/post-moneyforward-cli.mjs",
+    "demo": "node --experimental-sqlite scripts/demo.mjs",
+    "check:public": "node scripts/check-public.mjs",
+    "audit:literals": "node scripts/audit-literals.mjs",
+    "audit:assumptions": "node scripts/audit-assumptions.mjs"
+  },
+  "engines": {
+    "node": ">=22.14"
+  },
+  "license": "MIT"
+}

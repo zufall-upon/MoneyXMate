@@ -1,0 +1,6 @@
+import fs from 'node:fs';import path from 'node:path';import {createHash} from 'node:crypto';import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../',import.meta.url)),rows=[];
+function inspect(file){const text=fs.readFileSync(path.join(root,file),'utf8');for(const [i,line] of text.split(/\r?\n/).entries()){const literals=[...line.matchAll(/(?<![\w])(?:\d[\d_]*(?:\.\d+)?)(?![\w])/g)].map(m=>m[0]);if(literals.length)rows.push({file:file.replaceAll('\\','/'),line:i+1,literals,context:line.trim()});}}
+function walk(dir){for(const e of fs.readdirSync(path.join(root,dir),{withFileTypes:true})){if(e.isSymbolicLink())continue;const file=path.join(dir,e.name);if(e.isDirectory())walk(file);else if(/\.(?:mjs|js|html|ps1|cmd)$/.test(file)&&!file.endsWith('demo-data.mjs'))inspect(file);}}
+for(const dir of ['src','public','scripts'])walk(dir);for(const e of fs.readdirSync(root))if(/\.(?:ps1|cmd)$/.test(e))inspect(e);
+if(process.argv.includes('--json'))console.log(JSON.stringify(rows,null,2));else console.log(JSON.stringify({files:new Set(rows.map(r=>r.file)).size,lines_with_literals:rows.length,inventory_sha256:createHash('sha256').update(JSON.stringify(rows)).digest('hex'),note:'文字列・コメントも含む検出一覧です。意味の妥当性は自動判定しません。docs/constant-audit.md を参照'},null,2));

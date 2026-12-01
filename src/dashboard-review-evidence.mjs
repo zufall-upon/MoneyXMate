@@ -1,0 +1,34 @@
+import {addInvestmentHistoryEvidence} from './investment-history-evidence.mjs';
+export function addDashboardReviewEvidence(nodes,state){
+  const node=(key,title,value,description,rows=[],extra={})=>nodes[key]={key,title,value,description,rows,unit:'yen',...extra},ref=(key,label)=>({ref:key,label:label||nodes[key].title,value:nodes[key].value,unit:nodes[key].unit});
+  const a=state.audit,v=state.investments;if(a){
+    if(state.calendar)node('calendar-cash','カレンダーの銀行・現金の増減',state.calendar.net_yen,'銀行・現金の残高の動きです。積立・投資への振替・銀行のカード引落を含み、通販の商品行やカード利用明細を二重に加算しません。',state.calendar.rows.filter(r=>r.calendar_included).map(r=>({source_id:r.id,label:r.purchase_description||r.description,date:r.occurred_on,value:r.calendar_amount_yen,note:r.calendar_reason})),{links:[{key:'overview-cash-net',label:'ホームの銀行・現金の増減との一致'},{key:'audit-checks',label:'検算結果'}]});
+    if(state.calendar)node('calendar-investment-transfers','投資への振替（銀行・現金の増減の内訳）',state.calendar.investment_transfer_yen,'本人確認済みの投資先への資金移動です。生活費の支出や投資利益ではありません。銀行・現金から減った額の内訳であり、追加の支出として加算しません。',state.calendar.rows.filter(r=>r.calendar_investment_transfer_yen>0).map(r=>({source_id:r.id,label:r.calendar_investment_destination+'への振替',date:r.occurred_on,value:r.calendar_investment_transfer_yen,note:r.calendar_activity_reason})),{links:[{key:'calendar-cash',label:'銀行・現金の増減全体'},{key:'investment-transfers',label:'投資の入金原本'}]});
+    if(state.calendar)node('calendar-spending','カレンダーの今月使った額',state.calendar.spending_yen,'使った日で数えた生活・事業の支出です。カード利用・返金を反映し、銀行のカード引落・積立・証券入金や商品行を二重に加算しません。',state.calendar.rows.filter(r=>r.calendar_spending_included).map(r=>({source_id:r.id,label:r.purchase_description||r.description,date:r.occurred_on,value:r.calendar_spending_yen,note:r.calendar_activity_reason})),{links:[{key:'spent',label:'ホームの使った額との一致'},{key:'calendar-cash',label:'口座入出金とは別に確認'}]});
+    node('audit-checks','収入・支出・投資・予算の自動検算',a.verification?.passed||0,'各取込後に自動実行し、ホームの表示時にも最新データで再検査します。計算の一致と、未連携・内訳未確認の注意事項は分けて表示します。',(a.verification?.checks||[]).map(c=>({label:(c.status==='passed'?'✓ ':'⚠ ')+c.label,note:c.reason})),{unit:'count',links:[{key:'audit-issues',label:'確認が必要な内容と元明細'}]});
+    for(const r of a.recovered){const proof=a.purchase_proofs?.find(p=>p.source_id===r.source_id);if(!proof)continue;
+      node('purchase-payment:'+r.source_id,'決済と購入内容の照合｜'+r.date,r.amount_yen,proof.reason+'。銀行・カードの決済額だけを使った額へ1回計上します。商品日と支払日は異なる場合があります。',proof.components.map(c=>({source_id:c.source_id,label:c.description,date:c.date,value:-c.amount_yen,note:c.amount_yen>0?/ギフト券/.test(c.description)?'ギフト券充当（別の決済手段・売上ではありません）':/ポイント/.test(c.description)?'ポイント充当':'値引き':'購入商品の金額'})),{formula:'商品の金額 − 値引き − ポイント・ギフト券充当 ＝ 銀行・カードの決済額',settings_label:'比較した支払の原本',settings:[{source_id:r.source_id,label:r.label,date:r.date,value:r.amount_yen,note:'比較用。元のMEの対象外・振替設定も原本に残しています。'}]});
+    }
+    node('audit-recovered','購入内容との照合で集計へ戻した支払',a.recovered_yen,'MEの銀行側が振替・対象外でも、購入内容と決済の全額が一意に対応するものを自動で集計します。原本・仕訳を書き換えず、商品行を二度加えません。',a.recovered.map(r=>nodes['purchase-payment:'+r.source_id]?ref('purchase-payment:'+r.source_id,r.label):{source_id:r.source_id,label:r.label,date:r.date,value:r.amount_yen}),{formula:'復元した銀行・カード支払の合計'});
+    node('audit-raw','今月の全原本と計上先',a.raw_count,'各原本に計上先・同じ支払への集約・除外理由を割り当てています。原本金額は取得元の符号のままです。原本の金額を単純に足した額は支出ではありません。',a.rows.map(r=>({source_id:r.source_id,label:r.label,date:r.date,value:r.amount_yen,note:r.label_kind+' ／ '+r.reason+(r.canonical_id&&r.canonical_id!==r.source_id?' ／ 集約先 #'+r.canonical_id+' '+r.canonical_label:'')})),{unit:'count',rows_unit:'yen',links:[{key:'audit-recovered',label:'復元した支払と商品別の根拠'},{key:'audit-issues',label:'検査で残った注意事項'}]});
+    node('audit-expense-count','使った額に採用した決済の件数',a.expense_count,'銀行・カードの支払を、原本の別コピーや商品行と重ねず数えます。',state.budget.expenses.map(r=>({source_id:r.source_id,label:r.label,date:r.date,value:r.amount_yen})),{unit:'count',rows_unit:'yen'});
+    node('audit-observed','今月のMoneytree最新取得件数',a.observed_moneytree_count,'最新の取得原本にある取引IDを元データへ照合しました。投資口座の購入・売却など、MCPが返さない明細は含まれません。',[],{unit:'count',links:[{key:'audit-raw',label:'原本と計上先の一覧'}]});
+    for(const [index,issue] of a.issues.entries()){
+      const key='audit-issue:'+index,groups=issue.groups||[];
+      for(const g of groups)node(key+':'+g.key,g.label,g.amount_yen,'対応する予算項目が未設定の支払です。用途の根拠と元明細を確認できます。',g.rows);
+      const rows=groups.length?groups.map(g=>ref(key+':'+g.key,g.label)):issue.detail_rows?.length?issue.detail_rows:issue.source_id?[{source_id:issue.source_id,label:issue.label,date:issue.date,value:issue.amount_yen}]:[];
+      node(key,(issue.severity==='error'?'⚠ ':'')+issue.label,issue.amount_yen,issue.reason,rows,{workspace_url:issue.workspace_url,links:issue.kind==='investment_feed_unavailable'?[{key:'investment-purchases',label:'取得できた投資データの範囲'}]:[]});
+    }
+    node('audit-issues','全明細の検査で残った注意事項',a.issues.length,'原本の不一致、照合待ち、集約先のない実支払、未連携の明細を示します。分からない金額を0円で埋めません。',a.issues.map((r,i)=>ref('audit-issue:'+i,r.label)),{unit:'count',rows_unit:'yen'});
+  }
+  if(v){
+    const receipts=state.investment_receipts;
+    node('investment-receipts','投資の受取｜生活費の収入へ含めない',receipts?.total_yen||0,'配当金・分配金・利金・投資回収を分離しています。口座の実入金には反映しますが、生活費の収入・追加予算へ流用しません。売却代金には元本も含まれるため、この合計を利益とはみなしません。',(receipts?.rows||[]).map(r=>({source_id:r.source_id,label:r.label,date:r.date,value:r.amount_yen,account:r.account,note:r.reason})),{links:[{key:'overview-cash-net',label:'口座の実入出金への反映'},{key:'income-excluded',label:'生活費の収入へ加えなかった入金'}]});
+    for(const b of v.balances)node('investment-balance:'+b.id,b.label,b.amount,'Moneytreeが返した'+b.currency+'建ての口座残高です。取得価格や損益ではありません。金融機関側の更新日は未取得です。',[],{unit:b.currency==='JPY'?'yen':'currency:'+b.currency,original:{snapshot_id:b.snapshot_id,retrieved_at:b.observed_at,account:b.original}});
+    for(const t of v.totals)node('investment-total:'+t.currency,t.currency==='JPY'?'円建ての投資口座残高':t.currency+'建ての投資口座残高',t.amount,'同じ通貨の口座残高だけを合計しています。外貨を根拠のない為替レートで円へ換算しません。',v.balances.filter(b=>b.currency===t.currency).map(b=>ref('investment-balance:'+b.id,b.label)),{unit:t.currency==='JPY'?'yen':'currency:'+t.currency});
+    node('investment-transfers','証券口座への入金',v.transfers_yen,'本人確認済みの資金移動です。商品の購入額や利益へ加算しません。',v.transfers.map(r=>({source_id:r.source_id,label:r.label,date:r.date,value:r.amount_yen,note:r.basis+' ／ 本人確認の記録 #'+r.confirmation_snapshot_id})),{formula:'今月の本人確認済み証券口座入金の合計'});
+    node('investment-contributions','対応確認済み投資口座への今月の入金',v.contributions_yen,'本人確認済みの投資口座と対応する積立入金です。集計範囲は帳簿の設定に従います。',v.contributions.map(r=>({source_id:r.source_id,label:r.label,date:r.date,value:r.amount_yen})),{links:[{key:'savings-actual',label:'積立実績全体との関係'}]});
+    node('investment-purchases','投資商品の購入・売却明細',null,'今回、Moneytree MCPから投資口座の購入・売却明細を取得できませんでした。購入額を0円や入金額と同じ額にはしません。投資口座残高・証券入金・掛金を別々に表示しています。');
+    addInvestmentHistoryEvidence(nodes,v);
+  }
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head><link rel="icon" type="image/png" href="/favicon.png?v=bc0dfe3c">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>家事按分・固定資産台帳 | MoneyOwn</title>
+  <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/shell.css"><link rel="stylesheet" href="/daily-import.css"><link rel="stylesheet" href="/accents.css"><link rel="stylesheet" href="/theme.css"><noscript><style>body.app-loading{visibility:visible}</style></noscript><script type="module" src="/shell.js"></script></head>
+<body class="app-loading">
+  <header><h1>家事按分・固定資産台帳</h1><a class="header-link" href="/">帳簿へ戻る</a></header>
+  <main id="closingPage">
+    <div class="toolbar"><label>年度 <input id="closingYear" type="number" min="1900" max="2200"></label>
+      <button id="reloadClosing" type="button">表示</button></div>
+    <p id="closingMessage" role="status"></p>
+    <div id="migrationStatus"></div>
+    <nav class="management-nav"><a href="/planner">生活費・税金の見通し</a><a href="#allocationSection">家事按分</a><a href="#assetSection">固定資産</a><a href="#importSection">CSV移行</a></nav>
+    <section id="allocationSection">
+      <div class="section-heading"><h2>家事按分</h2><a id="exportAllocation">CSV出力</a></div>
+      <p>事業で使う割合と根拠を年度ごとに保存します。試算は確定仕訳を税区分・インボイス区分別に集計します。</p>
+      <div id="allocationList"></div>
+      <details id="allocationEditor"><summary>按分設定を追加・編集</summary>
+      <form id="allocationForm" class="closing-form">
+        <input name="id" type="hidden"><input name="version" type="hidden">
+        <label>勘定科目<select name="account_id" required></select></label>
+        <label>補助科目<select name="sub_scope" required></select></label>
+        <label>事業利用比率（%）<input name="business_percent" type="number" min="0" max="100" step="0.01" required></label>
+        <label>事業分の端数処理<select name="rounding"><option value="ceil">切り上げ（MF画面に合わせる）</option><option value="floor">切り捨て</option><option value="round">四捨五入</option></select></label>
+        <label class="wide">按分根拠・資料の保存先<textarea name="basis" rows="2" placeholder="使用面積、利用時間など"></textarea></label>
+        <div class="wide"><button type="submit">按分設定を保存</button><button type="button" class="secondary" id="newAllocation">新規入力</button></div>
+      </form>
+      </details>
+      <h3>移行済みの家事按分仕訳</h3><div id="allocationEntries"></div>
+    </section>
+    <section id="assetSection">
+      <div class="section-heading"><h2>固定資産台帳</h2><a id="exportAsset">CSV出力</a></div>
+      <p>同じ管理番号で年度別に残高と償却額を保存します。MFの償却額を入力した場合は、その額を優先します。</p>
+      <div id="assetList"></div>
+      <details id="assetEditor"><summary>固定資産を追加・編集</summary>
+      <form id="assetForm" class="closing-form">
+        <input name="id" type="hidden"><input name="version" type="hidden">
+        <label>管理番号<input name="asset_key" required></label><label>資産名<input name="name" required></label>
+        <label>勘定科目<select name="account_id" required></select></label>
+        <label>取得日<input name="acquired_on" type="date" required></label>
+        <label>供用開始（年月または年月日）<input name="service_on" placeholder="2025-04 または 2025-04-01" pattern="[0-9]{4}-[0-9]{2}(-[0-9]{2})?"><small>未確認なら今期償却額の入力が必要です</small></label>
+        <label>取得価額（円）<input name="cost_yen" type="number" min="1" step="1" required></label>
+        <label>今期償却前残高（円）<input name="opening_yen" type="number" min="0" step="1" required></label>
+        <label>償却方法<select name="method"><option>定額法</option><option>定率法</option><option>旧定額法</option><option>旧定率法</option><option>一括償却</option><option>少額減価償却資産</option><option>その他</option></select></label>
+        <label>耐用年数<input name="life" type="number" min="1" max="100" step="1" required></label>
+        <label>償却率（例 0.250）<input name="rate" type="number" min="0" max="1" step="0.000001"></label>
+        <label>償却月数<input name="months" type="number" min="0" max="12" value="12" step="1" required></label>
+        <label>残す帳簿価額（円）<input name="residual_yen" type="number" min="0" value="1" step="1" required></label>
+        <label>今期償却額（円・空欄で参考計算）<input name="depreciation_yen" type="number" min="0" step="1"></label>
+        <label>事業利用比率（%）<input name="business_percent" type="number" min="0" max="100" step="0.01" value="100" required></label>
+        <label>端数処理<select name="rounding"><option value="ceil">切り上げ</option><option value="floor">切り捨て</option><option value="round">四捨五入</option></select></label>
+        <label class="wide">備考・証憑の保存先<textarea name="basis" rows="2"></textarea></label>
+        <div class="wide"><button type="submit">資産台帳を保存</button><button type="button" class="secondary" id="newAsset">新規入力</button></div>
+      </form>
+      </details>
+      <p>参考計算は2007年4月以降取得の定額法に対応しています。償却率・月数・残す帳簿価額を確認してください。定率法、旧方式、特別償却等は確定した今期償却額を入力します。</p>
+      <h3>移行済みの減価償却仕訳</h3><div id="assetEntries"></div>
+    </section>
+    <section id="importSection">
+      <h2>CSVから移行</h2>
+      <p>MFの台帳CSVなどを選び、対応する列を確認してから保存します。年度は上部で指定した値です。空欄の端数処理は事業分・償却額とも切り上げです。残す帳簿価額の列を選ばない場合は1円に設定します。</p>
+      <label>取込先 <select id="importKind"><option value="asset">固定資産台帳</option><option value="allocation">家事按分設定</option></select></label>
+      <input id="closingFile" type="file" accept=".csv">
+      <div id="columnMapping" class="closing-form"></div>
+      <button id="checkImport" type="button" hidden>内容を確認</button>
+      <div id="importPreview"></div>
+      <button id="commitImport" type="button" hidden>確認した内容を保存</button>
+    </section>
+    <details id="previousReference" hidden><summary><span id="previousYearLabel"></span>年の決算仕訳を参考に表示</summary>
+      <p>過去の振替仕訳から分かる内訳です。現在の年度の設定・台帳にそのまま置き換えることはできません。</p>
+      <div id="previousAllocationReference"></div><div id="previousAssetReference"></div>
+    </details>
+    <p class="closing-note">この画面の保存・CSV取込は台帳と設定を更新します。決算仕訳は「移行済み仕訳」で参照できます。新しい仕訳の作成は今後の対応です。</p>
+  </main>
+  <script type="module" src="/closing.js"></script>
+</body>
+</html>

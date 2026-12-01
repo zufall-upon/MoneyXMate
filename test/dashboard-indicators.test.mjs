@@ -1,0 +1,47 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {dashboardIndicators} from '../src/dashboard-indicators.mjs';import {dashboardBudget,dashboardState} from '../src/dashboard.mjs';
+import {openLedger} from './fixture-ledger.mjs';import {importRows} from '../src/db.mjs';import {ensurePlanner,savePlanner} from '../src/planner.mjs';import {newPlannerInput} from './fixture-planner.mjs';
+const item=(key,label,amount,extra={})=>({key,label,kind:'expense',monthly_yen:amount,months:Array.from({length:12},(_,i)=>i+1),day:28,lag:0,expense_pct:0,deduction_kind:'none',...extra});
+const expense=(source_id,label,amount_yen,item_key=null)=>({source_id,label,original:label,amount_yen,item_key,date:'2027-01-10',account:'銀行',kind:'bank',basis:'保存した対応'});
+function calculate(rows,items=[],sources=[],evidence=new Map(),overrides={}){const b={month:'2027-01',as_of:'2027-01-16',days_elapsed:16,days_remaining:15,budget_yen:100000,spent_yen:rows.reduce((n,r)=>n+r.amount_yen,0),parts:items.map(i=>({key:i.key,label:i.label,budget_yen:i.monthly_yen,behavior:i.budget_behavior||'variable'})),expenses:rows,...overrides};return dashboardIndicators(b,{items},sources,evidence);}
+test('食料品・外食・飲料は家計の食費、薬・ペットフード・たばこは食費へ混ぜず返金を差し引く',()=>{
+ const rows=[expense(1,'食料品',10000,'food'),expense(2,'外食',3000,'out'),expense(3,'飲料',1000),expense(4,'ペットフード',2000,'food'),expense(5,'ビタミン剤',500,'food'),expense(6,'たばこ',600,'food'),expense(7,'食料品の返金',-1000,'food')],items=[item('food','食費',30000),item('out','外食代',10000)],before=structuredClone({rows,items});
+ const i=calculate(rows,items,[{id:3,category:'食費 / 飲料'}]);assert.equal(i.food.amount_yen,13000);assert.deepEqual(i.food.parts.map(p=>p.amount_yen),[9000,3000,1000]);assert.equal(i.food.daily_yen,813);assert.equal(i.engel.consumption_yen,16100);assert.equal(i.engel.percent,80.7);assert.deepEqual({rows,items},before);
+});
+test('事業割合で家計分を分け、ローン・税・保険等をエンゲル係数の分母へ含めない',()=>{
+ const items=[item('food','食費',30000),item('gas','ガス代',5000,{expense_pct:10}),item('out','外食',10000,{expense_pct:50}),item('loan','住宅ローン',60000),item('social','国民年金',18000),item('business','制作ツール',3000,{expense_pct:100})];
+ const rows=[expense(1,'食費',10000,'food'),expense(2,'ガス代',5000,'gas'),expense(3,'外食',2000,'out'),expense(4,'住宅ローン',60000,'loan'),expense(5,'年金',18000,'social'),expense(6,'制作ツール',3000,'business'),expense(7,'用途不明',1000)];
+ const i=calculate(rows,items);assert.equal(i.food.amount_yen,11000);assert.equal(i.engel.consumption_yen,15500);assert.equal(i.engel.business_yen,4500);assert.equal(i.engel.excluded_yen,78000);assert.equal(i.engel.unknown_yen,1000);assert.equal(i.engel.percent,71);for(const r of i.rows)assert.equal(r.household_yen+r.business_yen+r.excluded_yen+r.unknown_yen,r.amount_yen);assert.equal(i.engel.is_reference,true);
+});
+test('汎用デビット摘要・相反する食費分類は保留し、照合済み購入内容の用途を優先する',()=>{
+ const rows=[expense(1,'RT (ユウチョデビット)',7000),expense(2,'鼻炎スプレー',1700),expense(3,'食費か衣服か不明',900),expense(4,'既知の食料品',3000)];
+ const evidence=new Map([[1,{usage_unconfirmed:true,records:[{category:'食費 / 食料品'}]}],[2,{purchase_verified:true,records:[{category:'食費 / 食料品',role:'支払の原本'},{category:'日用品 / ドラッグストア',role:'本人が関連付けた購入内容'}]}],[3,{records:[{category:'衣服'},{category:'食費 / 食料品'}]}]]);
+ const i=calculate(rows,[],[{id:4,category:'食料品'}],evidence);assert.equal(i.food.amount_yen,3000);assert.equal(i.engel.consumption_yen,4700);assert.equal(i.engel.unknown_yen,7900);assert.equal(i.engel.unknown_count,2);assert.equal(i.rows.find(r=>r.source_id===2).classification,'household');assert.equal(i.rows.find(r=>r.source_id===3).classification,'unknown');
+});
+test('本人指定カワチと利用日のカード食費を一度だけ数え、カード返済・通販の写し・未来を混ぜない',()=>{
+ const items=[item('food','食費',30000)],s=(id,date,amount,description,extra={})=>({id,source:'moneytree-mcp',occurred_on:date,amount_yen:amount,description,source_account:'銀行',category:'',cash_account_type:'bank',included_in_total:1,budget_eligible:true,...extra});
+ const sources=[s(1,'2027-01-03',-7000,'RT (ユウチョデビット)カワチ',{category:'衣服'}),s(2,'2027-01-10',-1000,'食料品',{source_account:'JCBカード',cash_account_type:'credit'}),s(3,'2027-01-11',200,'食料品の返金',{source_account:'JCBカード',cash_account_type:'credit'}),s(4,'2027-01-14',-1000,'JCBカ ド',{category:'カード返済',budget_eligible:false}),s(5,'2027-01-10',-1000,'食料品',{source_account:'Amazon.co.jp',cash_account_type:'marketplace'}),s(6,'2027-01-20',-2000,'食料品')];
+ const evidence=new Map([[1,{usage_unconfirmed:true,purpose_override:{type:'food:groceries',basis:'登録した用途ルール'},records:[{category:'衣服'},{category:'食費 / 食料品'}]}]]),input={items,actual_receipts:[]},b=dashboardBudget(input,sources,evidence,{month:'2027-01',as_of:'2027-01-16'}),i=dashboardIndicators(b,input,sources,evidence);assert.equal(i.food.amount_yen,7800);assert.deepEqual(i.rows.map(r=>r.source_id),[1,2,3]);assert.ok(i.rows[0].classification_basis.includes('登録した用途ルール'));assert.equal(i.food.daily_yen,488);
+});
+test('AI・Web利用額は各決済の利用額で、AWS空白・複数契約・返金を扱い、Amazon通販は含めない',()=>{
+ const rows=[expense(1,'OPENAI *CHATGPT SUBSCR',16000),expense(2,'OPENAI *CHATGPT SUBSCR',17000),expense(3,'AWS Japan',94),expense(4,'Amazon Web Services',100),expense(5,'ANTHROPIC',2000),expense(6,'OPENAI REFUND',-500),expense(7,'Amazon.co.jp',30000),expense(8,'通販の写し',999)];
+ const e=new Map([[8,{purchase_verified:true,records:[{role:'関連付けた購入内容',description:'ChatGPTの本',category:'書籍'}]}]]),i=calculate(rows,[],[],e);assert.equal(i.services.amount_yen,34694);assert.equal(i.services.parts.find(p=>p.key==='aws').amount_yen,194);assert.equal(i.services.parts.find(p=>p.key==='openai').amount_yen,32500);assert.equal(i.services.parts.length,3);assert.equal(i.engel.unknown_count,8,'サービス名だけで事業用や家計用を決めない');
+});
+test('固定費は残りの未払額ではなく月予算で割合を出し、未入力・ゼロ・未到来月を無理に数値化しない',()=>{
+ const items=[item('rent','家賃',60000,{budget_behavior:'fixed'}),item('food','食費',40000)],i=calculate([expense(1,'家賃',60000,'rent')],items);assert.equal(i.fixed.percent,60);assert.equal(i.progress.budget_percent,60);assert.equal(i.progress.elapsed_percent,51.6);
+ for(const total of [null,0]){const missing=calculate([],items,[],new Map(),{budget_yen:total,days_elapsed:0,days_remaining:31});assert.equal(missing.fixed.percent,null);assert.equal(missing.progress.budget_percent,null);assert.equal(missing.engel.percent,null);assert.equal(missing.food.daily_yen,null);assert.equal(missing.progress.elapsed_percent,0);}
+ const noFixed=calculate([],[],[],new Map(),{parts:[{key:'missing',behavior:'fixed',budget_yen:null}]});assert.equal(noFixed.fixed.budget_yen,null);assert.equal(noFixed.fixed.percent,null);
+});
+test('返金で分母が消えた場合や食費を下回る場合は比率を保留し、分類率を負額で水増ししない',()=>{
+ const items=[item('food','食費',10000),item('rent','家賃',10000)],i=calculate([expense(1,'食費',1000,'food'),expense(2,'家賃の返金',-500,'rent'),expense(3,'不明',1000),expense(4,'不明返金',-900)],items);assert.equal(i.engel.percent,null);assert.equal(i.engel.unknown_yen,100);assert.equal(i.engel.unknown_gross_yen,1000);assert.equal(i.engel.coverage_percent,50);assert.equal(calculate([expense(1,'食費の返金',-1000,'food')],items).engel.percent,null);
+});
+test('次の取込で食費と根拠も自動更新し、保存案・仕訳・元明細を変更しない',t=>{
+ const db=openLedger(':memory:');t.after(()=>db.close());ensurePlanner(db);const input=newPlannerInput(2027,'2027-01-16');input.items=[item('food','食費',30000)];const p=savePlanner(db,{request_key:'indicators',input}),read=()=>dashboardState(db,{month:'2027-01',scenario_id:p.id},'2027-01-16'),add=(external_id,amount)=>importRows(db,[{source:'moneytree-mcp',external_id,occurred_on:'2027-01-10',amount_yen:-amount,description:'食料品',source_account:'銀行',category:'食費'}]);
+ add('first',1000);const protectedTables=['planner_scenarios','planner_revisions','journal_entries','journal_lines','source_transactions'],before=Object.fromEntries(protectedTables.map(n=>[n,db.prepare('SELECT * FROM '+n).all()])),a=read();assert.equal(a.indicators.food.amount_yen,1000);for(const n of protectedTables)assert.deepEqual(db.prepare('SELECT * FROM '+n).all(),before[n]);
+ add('next',777);const b=read();assert.equal(b.indicators.food.amount_yen,1777);assert.equal(b.evidence.nodes['metric-food'].value,1777);assert.equal(b.evidence.nodes['metric-food-groceries'].rows.length,2);assert.equal(b.evidence.nodes['metric-engel'].unit,'percent');assert.notEqual(b.revision,a.revision);for(const n of protectedTables.filter(n=>n!=='source_transactions'))assert.deepEqual(db.prepare('SELECT * FROM '+n).all(),before[n]);
+ for(const node of Object.values(b.evidence.nodes))for(const r of node.rows)if(r.ref)assert.equal(r.value,b.evidence.nodes[r.ref].value,node.key+' -> '+r.ref);
+});
+
+// The evidence must separate the food numerator from the broader denominator.
+import {addDashboardIndicatorEvidence} from '../src/dashboard-indicator-evidence.mjs';
+test('食費と食費以外の内訳で分母を再構成でき、電気代は分子に混ぜない',()=>{const items=[item('food','食費',30000),item('electric','電気代',10000,{expense_pct:10})],rows=[expense(1,'食料品',10000,'food'),expense(2,'電気代',10000,'electric')],i=calculate(rows,items),nodes={'days-elapsed':{title:'日数',value:16},spent:{title:'支出',value:20000},budget:{title:'予算',value:40000}};addDashboardIndicatorEvidence(nodes,{indicators:i,budget:{parts:[],days_elapsed:16,days_remaining:15}});assert.equal(nodes['metric-food'].value,10000);assert.equal(nodes['metric-nonfood-consumption'].value,9000);assert.equal(nodes['metric-consumption'].value,19000);assert.deepEqual(nodes['metric-consumption'].rows.map(r=>r.ref),['metric-food','metric-nonfood-consumption']);assert.equal(nodes['metric-nonfood-consumption'].rows[0].source_id,2);assert.equal(nodes['metric-engel'].value,52.6);});
