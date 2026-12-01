@@ -1,4 +1,4 @@
-param(
+﻿param(
   [ValidatePattern('^[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}$')]
   [string]$OfficeCode,
   [int[]]$Year,

@@ -1,4 +1,4 @@
-param(
+﻿param(
   [Parameter(Mandatory=$true)][ValidateSet('protect','unprotect')][string]$Operation,
   [Parameter(Mandatory=$true)][ValidateSet('accounting','invoice')][string]$Scope
 )
