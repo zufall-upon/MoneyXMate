@@ -12,7 +12,8 @@
     "demo": "node --experimental-sqlite scripts/demo.mjs",
     "check:public": "node scripts/check-public.mjs",
     "audit:literals": "node scripts/audit-literals.mjs",
-    "audit:assumptions": "node scripts/audit-assumptions.mjs"
+    "audit:assumptions": "node scripts/audit-assumptions.mjs",
+    "package:win": "node scripts/package-release.mjs"
   },
   "engines": {
     "node": ">=22.14"

@@ -17,3 +17,5 @@
 *.pem
 *.key
 /credentials/
+
+/release/

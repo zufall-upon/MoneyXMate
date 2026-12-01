@@ -12,7 +12,9 @@
 
 ## はじめる
 
-Node.js 22.14以降を導入します。アプリに外部npm依存のインストールやビルドは不要です。
+[GitHub Releases](https://github.com/zufall-upon/MoneyXMate/releases)のWindows x64 ZIPは、展開して `MoneyXMate.cmd` を開くだけで起動できます。Node.js実行環境を同梱しています。
+
+ソースから起動する場合はNode.js 22.14以降を導入します。外部npm依存のインストールやビルドは不要です。
 
 - Windows：`MoneyXMate.cmd` を開きます。
 - コマンド：プロジェクトのフォルダーで `npm start` を実行し、[ローカル画面](http://127.0.0.1:4317)を開きます。
