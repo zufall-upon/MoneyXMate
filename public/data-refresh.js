@@ -14,8 +14,8 @@ export function watchData({reload,canReload=()=>true,mode=()=>({}),protect='',le
  }catch(error){draw(s,error.message);}finally{busy=false;button.disabled=false;if(queued){queued=false;void check(true);}}}
  button.onclick=()=>void check(true);
  if(protect)for(const type of ['input','change'])document.addEventListener(type,event=>{if(event.target.closest(protect))editing=true;});
- for(const type of ['moneyown:imported','moneyown:remote-imported','moneyown:receivables','moneyown:changed'])window.addEventListener(type,()=>void check(true));
- window.addEventListener('moneyown:view-mode',()=>draw(lastStatus,lastError));
+ for(const type of ['moneyxmate:imported','moneyxmate:remote-imported','moneyxmate:receivables','moneyxmate:changed'])window.addEventListener(type,()=>void check(true));
+ window.addEventListener('moneyxmate:view-mode',()=>draw(lastStatus,lastError));
  window.addEventListener('focus',()=>void check());document.addEventListener('visibilitychange',()=>{if(!document.hidden)void check();});
  window.addEventListener('pagehide',event=>{if(!event.persisted){alive=false;clearInterval(timer);}},{once:true});timer=setInterval(()=>void check(),interval);void check();
  return {saved(){clean();},refresh:()=>check(true),element:bar};

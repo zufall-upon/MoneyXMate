@@ -55,7 +55,7 @@ export async function fetchMoneyForwardTrialBalances(db,client,officeCode,years)
     try {stored=storeMcpSnapshots(db,'moneyforward',`${officeCode}/trial-balances/${year}`,snapshots);db.exec('COMMIT');}
     catch(error){db.exec('ROLLBACK');throw error;}
     reports.push({year,snapshots:stored,accounts:references.length,turnover_differences:comparison.filter(row=>!row.turnover_match).length,
-      opening_applied:false,note:'試算表原本を保存し、転記済みのMF原本仕訳と比較しました。MoneyOwnの補正は比較対象外です。開始残高と期首仕訳の関係の照合前に残高を自動反映しません。',comparison});
+      opening_applied:false,note:'試算表原本を保存し、転記済みのMF原本仕訳と比較しました。MoneyXMateの補正は比較対象外です。開始残高と期首仕訳の関係の照合前に残高を自動反映しません。',comparison});
   }
   return reports;
 }

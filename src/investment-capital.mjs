@@ -8,7 +8,7 @@ const sum=rows=>rows.reduce((n,r)=>n+r,0);
 function original(row){try{return JSON.parse(row.payload_json);}catch{return {};}}
 export function investmentFundingMappings(db,history){
   const ids=new Set(history.balances.map(b=>String(b.id))),result=[],seen=new Set();
-  for(const s of db.prepare("SELECT id,payload_json FROM mcp_snapshots WHERE provider='moneyownmate-user' AND scope='investment-funding' ORDER BY id DESC").all()){
+  for(const s of db.prepare("SELECT id,payload_json FROM mcp_snapshots WHERE provider IN ('moneyxmate-user','moneyownmate-user') AND scope='investment-funding' ORDER BY id DESC").all()){
     let p;try{p=JSON.parse(s.payload_json);}catch{continue;}
     const anchor=db.prepare('SELECT * FROM source_transactions WHERE id=?').get(p.source_id);
     if(p.kind!=='investment_funding_mapping'||p.confirmed_by!=='user'||!anchor||anchor.amount_yen>=0||p.source_sha256!==investmentSourceHash(anchor)||!Array.isArray(p.investment_account_ids)||!p.investment_account_ids.length||!p.investment_account_ids.every(id=>ids.has(String(id)))||typeof p.portfolio_key!=='string'||seen.has(p.portfolio_key))continue;

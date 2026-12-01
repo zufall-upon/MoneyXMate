@@ -31,10 +31,10 @@ test('帳簿の複合検索でも仕訳全行を保持し、科目元帳は検�
 });
 
 test('バックアップは実際に別DBで開き直せ、原本バイト列・仕訳・監査履歴を保持する',t=>{
-  const folder=mkdtempSync(path.join(tmpdir(),'moneyown-backup-test-'));
+  const folder=mkdtempSync(path.join(tmpdir(),'moneyxmate-backup-test-'));
   const canonical=realpathSync(folder);
   const db=openLedger(path.join(folder,'live.sqlite'));
-  t.after(()=>{db.close();assert.equal(realpathSync(folder),canonical);assert.ok(path.basename(folder).startsWith('moneyown-backup-test-'));rmSync(folder,{recursive:true});});
+  t.after(()=>{db.close();assert.equal(realpathSync(folder),canonical);assert.ok(path.basename(folder).startsWith('moneyxmate-backup-test-'));rmSync(folder,{recursive:true});});
   const expense=db.prepare("SELECT id FROM accounts WHERE name='通信費'").get().id;
   const bank=db.prepare("SELECT id FROM accounts WHERE name='普通預金'").get().id;
   postEntry(db,{occurred_on:'2026-01-01',description:'バックアップ対象',lines:[{account_id:expense,debit_yen:200},{account_id:bank,credit_yen:200}]});

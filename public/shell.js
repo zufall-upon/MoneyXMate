@@ -32,7 +32,7 @@ for(const [selector,accent,parent] of [
 const header=document.querySelector('body > header'),main=document.querySelector('body > main');
 const shell=document.createElement('div');shell.className='app-shell';
 const rail=document.createElement('aside');rail.className='app-sidebar';rail.id='appSidebar';rail.setAttribute('aria-label','メインメニュー');
-rail.innerHTML='<a class="app-brand" href="/">MoneyOwnMate<span>このPCに保存する帳簿</span></a>';
+rail.innerHTML='<a class="app-brand" href="/">MoneyXMate<span>このPCに保存する帳簿</span></a>';
 const nav=document.createElement('nav');nav.className='app-navigation';nav.setAttribute('aria-label','機能');
 let submenu;
 for(const item of pages){
@@ -175,7 +175,7 @@ const initial=panes.find(p=>p.key===location.hash.slice(1)||p.element.id===locat
 if(panes.length)selectPane(initial&&(!initial.element.hidden||initial.planner)?initial.key:panes.find(p=>!p.element.hidden&&!p.editor)?.key);
 window.addEventListener('hashchange',()=>selectPane(location.hash.slice(1),false));
 window.addEventListener('load',()=>{if(location.hash)selectPane(location.hash.slice(1));},{once:true});
-window.addEventListener('moneyown:view',event=>selectPane(event.detail,true));
+window.addEventListener('moneyxmate:view',event=>selectPane(event.detail,true));
 for(const paragraph of main.querySelectorAll('p.hint')){
   if(paragraph.textContent.length<115)continue;
   const details=document.createElement('details');details.className='compact-help';const summary=document.createElement('summary');summary.textContent='入力・計算の補足';paragraph.before(details);details.append(summary,paragraph);

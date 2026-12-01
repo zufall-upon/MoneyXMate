@@ -1,15 +1,15 @@
 /* Paper, ink and vermilion. Numeric glyphs share Outfit throughout;
    Japanese text, type sizes, line spacing and full descriptions are retained. */
-@font-face{font-family:"MoneyOwn Noto";src:url('/fonts/noto-sans-jp-v1.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
-@font-face{font-family:"MoneyOwn Outfit";src:url('/fonts/outfit-v1.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
-@font-face{font-family:"MoneyOwn Numbers";src:url('/fonts/outfit-v1.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+0025,U+002B-003A,U+00A5,U+2212,U+FF05,U+FF0B-FF0F,U+FF10-FF19,U+FFE5}
+@font-face{font-family:"MoneyXMate Noto";src:url('/fonts/noto-sans-jp-v1.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:"MoneyXMate Outfit";src:url('/fonts/outfit-v1.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:"MoneyXMate Numbers";src:url('/fonts/outfit-v1.ttf') format('truetype');font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+0025,U+002B-003A,U+00A5,U+2212,U+FF05,U+FF0B-FF0F,U+FF10-FF19,U+FFE5}
 :root{
- --font-numeric:"MoneyOwn Numbers";
+ --font-numeric:"MoneyXMate Numbers";
  --paper:#f4f2ec;--ink:#15130f;--vermilion:#c8472b;--vermilion-deep:#a83a22;
  --panel:#fffdf8;--paper-deep:#eae6dc;--muted:#686258;--line:#d5cfc3;
  --green:var(--ink);--cream:var(--panel);--surface:var(--panel);--radius:0;
- --font-reading:var(--font-numeric),"MoneyOwn Noto","Yu Gothic UI","Meiryo",sans-serif;
- --font-display:"MoneyOwn Outfit","MoneyOwn Noto",sans-serif;
+ --font-reading:var(--font-numeric),"MoneyXMate Noto","Yu Gothic UI","Meiryo",sans-serif;
+ --font-display:"MoneyXMate Outfit","MoneyXMate Noto",sans-serif;
  --font-data:var(--font-numeric),"Yu Gothic UI","Meiryo",system-ui,sans-serif;
  font-variant-numeric:lining-nums tabular-nums;
  font-family:var(--font-reading);color:var(--ink);background:var(--paper);

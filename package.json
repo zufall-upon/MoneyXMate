@@ -1,6 +1,6 @@
 {
-  "name": "moneyownmate",
-  "version": "0.1.0-alpha.3",
+  "name": "moneyxmate",
+  "version": "0.1.0-alpha.4",
   "private": true,
   "description": "Offline-first bookkeeping prototype for a Japanese sole proprietor",
   "scripts": {

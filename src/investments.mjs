@@ -4,7 +4,7 @@ export {investmentSourceHash} from './investment-history.mjs';
 const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/\s+/g,'').replace(/^(振替支払|自払|出金)/,'');
 export function projectInvestmentPurposes(db,rows){
   const get=db.prepare('SELECT * FROM source_transactions WHERE id=?'),rules=[];
-  for(const s of db.prepare("SELECT id,payload_json FROM mcp_snapshots WHERE provider='moneyownmate-user' AND scope='cash-purpose' ORDER BY id DESC").all()){
+  for(const s of db.prepare("SELECT id,payload_json FROM mcp_snapshots WHERE provider IN ('moneyxmate-user','moneyownmate-user') AND scope='cash-purpose' ORDER BY id DESC").all()){
     let p;try{p=JSON.parse(s.payload_json);}catch{continue;}const anchor=get.get(p.source_id);if(!['investment_transfer','investment_receipt'].includes(p.kind)||p.confirmed_by!=='user'||!anchor||p.source_sha256!==investmentSourceHash(anchor)||(p.kind==='investment_transfer'?anchor.amount_yen>=0:anchor.amount_yen<=0))continue;rules.push({p,anchor,snapshot_id:s.id});
   }
   if(!rules.length)return rows;

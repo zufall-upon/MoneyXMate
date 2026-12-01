@@ -285,7 +285,7 @@ export function inspectClosingCsv(db,kind,year,bytes,mapping) {
   mapping??=suggested;
   const nativeAsset=kind==='asset' && csv.headers.includes('種類') && csv.headers.includes('減価償却方法') && csv.headers.includes('今期償却後残高');
   const notices=[];
-  if(nativeAsset && !mapping.asset_key)notices.push('管理番号の列がないため、取得日・種類・名前・取得価額からMoneyOwn用の管理番号を作成します。');
+  if(nativeAsset && !mapping.asset_key)notices.push('管理番号の列がないため、取得日・種類・名前・取得価額からMoneyXMate用の管理番号を作成します。');
   if(nativeAsset && !mapping.service_on)notices.push('供用開始日は未確認のまま保存します。取得日で代用しません。');
   const normalized=csv.rows.map((row,index)=>{
     const input=Object.fromEntries(Object.keys(fields).map(key=>[key,mapping[key]?row[mapping[key]]:'']));

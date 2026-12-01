@@ -1,3 +1,4 @@
+import {appEnv} from './app-identity.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +9,7 @@ import { planMoneyForwardPosting, postingSummary, postMoneyForwardHistory } from
 try {
   const args = process.argv.slice(2);
   if (args.length && (args.length !== 1 || args[0] !== '--check')) throw new Error('使用できるオプションは --check です');
-  const ledgerFile=selectedLedgerFile(process.env.LEDGER_DB||path.resolve('work/ledger.sqlite'),process.env.MONEYOWN_DATA_HOME||undefined);
+  const ledgerFile=selectedLedgerFile(process.env.LEDGER_DB||path.resolve('work/ledger.sqlite'),appEnv('DATA_HOME')||undefined);
   const original = new DatabaseSync(ledgerFile, { readOnly: true });
   let backupFile;
   try {

@@ -4,7 +4,7 @@ import {openLedger} from './fixture-ledger.mjs';import {postEntry} from '../src/
 import {postBalanceCorrection} from '../src/corrections.mjs';
 import {compareFilingBalanceSheet,compareMfOpeningCarry} from '../src/filing-comparison.mjs';
 
-test('保存申告・MF原本・翌期繰越を分けて検算し、MoneyOwnの追加補正を原本へ混ぜない',t=>{
+test('保存申告・MF原本・翌期繰越を分けて検算し、MoneyXMateの追加補正を原本へ混ぜない',t=>{
   const db=openLedger(':memory:');t.after(()=>db.close());
   const account=name=>db.prepare('SELECT id FROM accounts WHERE name=?').get(name).id;
   const snap=Number(db.prepare("INSERT INTO mcp_snapshots(provider,scope,method,request_json,payload_json,sha256) VALUES('mf','fixture','fixture','{}','{}','fixture')").run().lastInsertRowid);

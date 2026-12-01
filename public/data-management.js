@@ -3,7 +3,7 @@ import {esc} from './entry-form.js';
 const $=id=>document.getElementById(id),formatBytes=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':(n/1048576).toFixed(1)+' MB';
 const backupLabel=c=>c?.mode==='test'?'🧪 テスト結果':c?.label||'以前の完全バックアップ';
 const date=value=>value?new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date(value)):'未検証';
-let state,preview,timer,lastJob=sessionStorage.getItem('moneyown-last-data-job'),confirmAction;
+let state,preview,timer,lastJob=sessionStorage.getItem('moneyxmate-last-data-job'),confirmAction;
 const message=(text,error=false)=>{$('dataMessage').textContent=text;$('dataMessage').className=error?'error':'positive';};
 async function api(url,init){const r=await fetch(url,init),value=await r.json();if(!r.ok)throw Error(value.error||'処理を完了できませんでした');return value;}
 function controls(){for(const button of document.querySelectorAll('main button:not(#dataConfirmCancel):not(#dataConfirmRun)'))button.disabled=!!state?.busy;}
@@ -15,7 +15,7 @@ function draw(){
  const j=state.job;$('dataJob').hidden=!j;if(j){$('dataJobLabel').textContent=(j.status==='complete'?'✓ ':j.status==='failed'?'⚠ ':'')+j.stage;$('dataProgress').hidden=j.status!=='running';if(j.total){$('dataProgress').max=j.total;$('dataProgress').value=j.done||0;$('dataProgressNote').textContent=(j.done||0).toLocaleString()+' / '+j.total.toLocaleString()+'ファイル';}else{$('dataProgress').removeAttribute('value');$('dataProgressNote').textContent=j.status==='running'?'この画面を閉じても処理は続きます。':'';}}
  controls();
 }
-async function load(){clearTimeout(timer);try{state=await api('/api/data-management');draw();const j=state.job;if(j?.status==='complete'&&j.result?.preview&&!preview)showPreview(j.result.preview);if(j&&j.id!==lastJob&&j.status!=='running'){lastJob=j.id;sessionStorage.setItem('moneyown-last-data-job',lastJob);if(j.status==='complete'){message(j.stage);if(j.result?.preview)showPreview(j.result.preview);if(j.result?.context){sessionStorage.setItem('moneyown-data-result',j.stage);location.href='/data-management';return;}}else if(j.error)message(j.error,true);}if(state.busy)timer=setTimeout(load,800);}catch(e){message(e.message,true);timer=setTimeout(load,2000);return false;}}
+async function load(){clearTimeout(timer);try{state=await api('/api/data-management');draw();const j=state.job;if(j?.status==='complete'&&j.result?.preview&&!preview)showPreview(j.result.preview);if(j&&j.id!==lastJob&&j.status!=='running'){lastJob=j.id;sessionStorage.setItem('moneyxmate-last-data-job',lastJob);if(j.status==='complete'){message(j.stage);if(j.result?.preview)showPreview(j.result.preview);if(j.result?.context){sessionStorage.setItem('moneyxmate-data-result',j.stage);location.href='/data-management';return;}}else if(j.error)message(j.error,true);}if(state.busy)timer=setTimeout(load,800);}catch(e){message(e.message,true);timer=setTimeout(load,2000);return false;}}
 async function start(kind,input={}){try{const result=await api('/api/data-management/'+kind,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...input,context_id:state.context.id})});if(kind!=='restore'){preview=null;$('restorePreview').hidden=true;}state.busy=true;state.job=result.job;draw();message('処理を開始しました');timer=setTimeout(load,200);}catch(e){message(e.message,true);await load();}}
 function confirm(title,text,run){confirmAction=run;$('dataConfirmTitle').textContent=title;$('dataConfirmText').textContent=text;$('dataConfirm').showModal();}
 let confirmationBusy=false;
@@ -26,7 +26,7 @@ $('backupList').onclick=async e=>{const verify=e.target.closest('[data-verify]')
 $('restoreData').onclick=()=>{if(!preview)return;confirm('検証したバックアップを復元しますか？','現在のデータも完全バックアップで保管してから、検証した複製へ切り替えます。元の帳簿ファイルは削除しません。',()=>start('restore',{token:preview.token,restore_connections:$('restoreConnections').checked,confirm:true}));};
 $('startDataTest').onclick=()=>confirm('空のテスト用データへ切り替えますか？','現在の全データを保存・検証してから、別の空の帳簿を開きます。元のデータとテスト結果は分けて保持します。',()=>start('test',{confirm:true}));
 $('returnDataTest').onclick=()=>confirm('元の帳簿へ戻りますか？','テスト結果を完全バックアップに残してから、テスト前の帳簿へ戻ります。',()=>start('return',{confirm:true}));
-const result=sessionStorage.getItem('moneyown-data-result');if(result){message(result);sessionStorage.removeItem('moneyown-data-result');}
+const result=sessionStorage.getItem('moneyxmate-data-result');if(result){message(result);sessionStorage.removeItem('moneyxmate-data-result');}
 load();
 
 watchData({reload:load,canReload:()=>!confirmationBusy&&!document.querySelector('dialog[open]')});

@@ -4,11 +4,13 @@ import path from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 
-export const BACKUP_FORMAT='moneyownmate-full-backup-v1';
+export const BACKUP_FORMAT='moneyxmate-full-backup-v1';
+// Read the versioned format used before the application was renamed.
+export const isBackupFormat=value=>[BACKUP_FORMAT,'moneyownmate-full-backup-v1'].includes(value);
 export const credentialFiles=['mf-accounting.dpapi','mf-invoice.dpapi'];
 const originals=['imports','invoice-archive/files','moneytree-sync','direct-import','exports','reports'];
 const appFolders=['src','public','docs','test','scripts','.github'];
-const appFiles=['package.json','README.md','LICENSE','THIRD_PARTY_NOTICES.md','.gitignore','MoneyOwnMate.cmd','start-moneyownmate.ps1','moneyforward.ps1'];
+const appFiles=['package.json','README.md','LICENSE','THIRD_PARTY_NOTICES.md','.gitignore','MoneyXMate.cmd','start-moneyxmate.ps1','MoneyOwnMate.cmd','start-moneyownmate.ps1','moneyforward.ps1'];
 const q=s=>'"'+s.replaceAll('"','""')+'"';
 export async function shaFile(file){const hash=createHash('sha256');for await(const bytes of createReadStream(file))hash.update(bytes);return hash.digest('hex');}
 export function databaseSummary(file){
@@ -17,7 +19,7 @@ export function databaseSummary(file){
   db.exec('PRAGMA trusted_schema=OFF');
   if(db.prepare('PRAGMA quick_check').get().quick_check!=='ok'||db.prepare('PRAGMA foreign_key_check').all().length)throw Error('帳簿の整合性・参照関係の検査に失敗しました');
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all().map(({name})=>({name,count:db.prepare('SELECT COUNT(*) n FROM '+q(name)).get().n}));
-  for(const name of ['accounts','source_transactions','journal_entries','journal_lines','audit_log','mcp_snapshots'])if(!tables.some(t=>t.name===name))throw Error('MoneyOwnMateの帳簿バックアップではありません');
+  for(const name of ['accounts','source_transactions','journal_entries','journal_lines','audit_log','mcp_snapshots'])if(!tables.some(t=>t.name===name))throw Error('MoneyXMateの帳簿バックアップではありません');
   const count=name=>tables.find(t=>t.name===name)?.count||0;
   return {tables,counts:{sources:count('source_transactions'),journals:count('journal_entries'),history:count('audit_log'),plans:count('planner_scenarios'),rules:count('journal_rules'),invoices:count('invoice_archive_records'),files:count('invoice_archive_files')},integrity:'ok',foreign_keys:'ok'};
  }finally{db.close();}
@@ -52,7 +54,7 @@ export async function verifyFullBackup(directory,{onProgress=()=>{}}={}){
  directory=path.resolve(directory);const root=await fs.lstat(directory);if(!root.isDirectory()||root.isSymbolicLink())throw Error('バックアップフォルダーを確認してください');
  const manifestFile=path.join(directory,'manifest.json');if((await fs.lstat(manifestFile)).isSymbolicLink()||(await fs.stat(manifestFile)).size>20_000_000)throw Error('バックアップの目録が不正です');
  const manifestBytes=await fs.readFile(manifestFile),manifest=JSON.parse(manifestBytes),manifestHash=createHash('sha256').update(manifestBytes).digest('hex');
- if(manifest.format!==BACKUP_FORMAT||manifest.database!=='ledger.sqlite'||!Array.isArray(manifest.files)||!manifest.files.length||manifest.files.length>100000)throw Error('完全バックアップの形式を確認してください');
+ if(!isBackupFormat(manifest.format)||manifest.database!=='ledger.sqlite'||!Array.isArray(manifest.files)||!manifest.files.length||manifest.files.length>100000)throw Error('完全バックアップの形式を確認してください');
  const seen=new Set();let bytes=0;
  for(const [i,entry] of manifest.files.entries()){
   safeRelative(entry.file);const key=entry.file.toLowerCase();if(seen.has(key)||!Number.isSafeInteger(entry.bytes)||entry.bytes<0||!/^[a-f0-9]{64}$/.test(entry.sha256))throw Error('バックアップの目録が不正です');seen.add(key);

@@ -1,3 +1,4 @@
+import {appEnv} from './app-identity.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {selectedLedgerFile} from './data-manager.mjs';
@@ -9,7 +10,7 @@ import { fetchMoneyForwardTrialBalances } from './moneyforward-balances.mjs';
 import { backupLedger } from './books.mjs';
 
 const [provider, action, ...args] = process.argv.slice(2);
-const dbPath=()=>selectedLedgerFile(process.env.LEDGER_DB||path.resolve('work/ledger.sqlite'),process.env.MONEYOWN_DATA_HOME||undefined);
+const dbPath=()=>selectedLedgerFile(process.env.LEDGER_DB||path.resolve('work/ledger.sqlite'),appEnv('DATA_HOME')||undefined);
 
 try {
   if (provider === 'moneytree' && action === 'import' && args.length === 1) {

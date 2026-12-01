@@ -1,3 +1,4 @@
+import {appEnv,defaultCredentialDirectory} from './app-identity.mjs';
 import {prepareFirstRun} from './first-run.mjs';
 import {applicationSettings,saveApplicationSettings} from './application-settings.mjs';
 import {mfCredentialStore} from './mf-credential-store.mjs';
@@ -16,7 +17,7 @@ import {saveDashboardAmendments} from './dashboard-amendments.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
+
 import {openRuntime} from './runtime-state.mjs';
 import {readDataContext,dataManager} from './data-manager.mjs';
 import { openLedger } from './db.mjs';
@@ -43,8 +44,8 @@ const appVersion=JSON.parse(fs.readFileSync(new URL('../package.json',import.met
 const host = '127.0.0.1';
 const port = Number(process.env.PORT || 4317);
 const publicDir = path.resolve('public');
-const baseDatabase=path.resolve(process.env.LEDGER_DB||'work/ledger.sqlite'),managementHome=path.resolve(process.env.MONEYOWN_DATA_HOME||path.join(path.dirname(baseDatabase),'data-management'));
-const credentialDirectory=path.resolve(process.env.MONEYOWN_CREDENTIAL_DIR||path.join(process.env.LOCALAPPDATA||path.join(os.homedir(),'AppData','Local'),'MoneyOwnMate','credentials'));
+const baseDatabase=path.resolve(process.env.LEDGER_DB||'work/ledger.sqlite'),managementHome=path.resolve(appEnv('DATA_HOME')||path.join(path.dirname(baseDatabase),'data-management'));
+const credentialDirectory=path.resolve(defaultCredentialDirectory());
 prepareFirstRun(baseDatabase,managementHome);
 let context=readDataContext(baseDatabase,managementHome),runtime,db,invoiceRoutes,directRoutes,moneytreeRoutes,cloudRoutes,refreshInvestmentFx,automaticStartup;
 
@@ -79,16 +80,20 @@ const server=http.createServer(async(req,res)=>{
       return json(res,403,{error:'ローカル画面から操作してください'});
     }
     const u=new URL(req.url,`http://${host}:${port}`);
+    // Older open tabs may still use the previous context header.
+    const currentContext=req.headers['x-moneyxmate-context'],oldContext=req.headers['x-moneyown-context'];
+    if(currentContext&&oldContext&&currentContext!==oldContext)return json(res,409,{error:'使用するデータが変わりました。画面を再読み込みしてください'});
+    if(oldContext&&!currentContext)req.headers['x-moneyxmate-context']=oldContext;
     if(await management.handle(req,res,u))return;
-    if(req.method==='GET'&&u.pathname==='/api/health')return json(res,200,{app:'MoneyOwnMate',app_version:appVersion,workspace:path.resolve('.'),database:baseDatabase,active_database:context.file,data_mode:context.mode,pid:process.pid,automatic_purchases:automaticStartup.created,setup_required:!applicationSettings(db).setup_complete});
+    if(req.method==='GET'&&u.pathname==='/api/health')return json(res,200,{app:'MoneyXMate',app_version:appVersion,workspace:path.resolve('.'),database:baseDatabase,active_database:context.file,data_mode:context.mode,pid:process.pid,automatic_purchases:automaticStartup.created,setup_required:!applicationSettings(db).setup_complete});
     if(u.pathname.startsWith('/api/')){
       if(management.busy())return json(res,503,{error:'バックアップ・復元の処理中です。完了までお待ちください',maintenance:true});
-      if((req.headers['x-moneyown-context']&&req.headers['x-moneyown-context']!==context.id)||(req.headers.origin&&!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers['x-moneyown-context']!==context.id)){res.setHeader('x-moneyown-context-changed','1');return json(res,409,{error:'使用するデータが変わりました。画面を再読み込みしてください'});}
+      if((req.headers['x-moneyxmate-context']&&req.headers['x-moneyxmate-context']!==context.id)||(req.headers.origin&&!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers['x-moneyxmate-context']!==context.id)){res.setHeader('x-moneyxmate-context-changed','1');res.setHeader('x-moneyown-context-changed','1');return json(res,409,{error:'使用するデータが変わりました。画面を再読み込みしてください'});}
       activeApi++;counted=true;
     }
     if(req.method==='GET'&&u.pathname==='/api/app-settings')return json(res,200,{...applicationSettings(db),context});
     if(req.method==='POST'&&u.pathname==='/api/app-settings'){
-      if(!req.headers['content-type']?.startsWith('application/json')||req.headers['x-moneyown-context']!==context.id)throw Error('初期設定画面から実行してください');
+      if(!req.headers['content-type']?.startsWith('application/json')||req.headers['x-moneyxmate-context']!==context.id)throw Error('初期設定画面から実行してください');
       const input=JSON.parse((await body(req,10000)).toString('utf8'));return json(res,200,saveApplicationSettings(db,input));
     }
     if(applicationSettings(db).demo&&req.method==='POST'&&/^\/api\/(?:cloud-import|moneytree-sync|direct-import|invoice-archive|investments|investment-fx)/.test(u.pathname))return json(res,403,{error:'架空データのデモでは外部連携を実行しません。元の帳簿へ戻って接続してください'});
@@ -199,7 +204,7 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='POST'&&u.pathname==='/api/books/backup') {
       const backup=backupLedger(db,path.join(runtime.dataRoot,'backups'));
       res.writeHead(200,{'content-type':'application/vnd.sqlite3','cache-control':'no-store',
-        'content-disposition':'attachment; filename="moneyown-backup.sqlite"','x-backup-sha256':backup.manifest.sha256});
+        'content-disposition':'attachment; filename="moneyxmate-backup.sqlite"','x-backup-sha256':backup.manifest.sha256});
       return fs.createReadStream(backup.file).pipe(res);
     }
     if(req.method==='GET'&&u.pathname==='/api/closing') {
@@ -279,4 +284,4 @@ const server=http.createServer(async(req,res)=>{
     json(res,404,{error:'not found'});
   }catch(e){if(!res.headersSent)json(res,400,{error:e.message});else res.destroy();}finally{if(counted)activeApi--;}
 });
-server.listen(port,host,()=>console.log(`MoneyOwnMate: http://${host}:${port}`));
+server.listen(port,host,()=>console.log(`MoneyXMate: http://${host}:${port}`));

@@ -2,7 +2,7 @@ import {seedDemo} from './demo-data.mjs';
 import fs from 'node:fs';import fsp from 'node:fs/promises';import path from 'node:path';import {randomUUID,createHash} from 'node:crypto';import {spawn} from 'node:child_process';
 import {applicationSettings,saveApplicationSettings} from './application-settings.mjs';
 import {openLedger} from './db.mjs';
-import {BACKUP_FORMAT,createFullBackup,verifyFullBackup,stageBackup,databaseSummary,shaFile,credentialFiles} from './data-backup.mjs';
+import {BACKUP_FORMAT,isBackupFormat,createFullBackup,verifyFullBackup,stageBackup,databaseSummary,shaFile,credentialFiles} from './data-backup.mjs';
 const atomic=(file,value)=>{fs.mkdirSync(path.dirname(file),{recursive:true});const tmp=file+'.'+randomUUID()+'.tmp';fs.writeFileSync(tmp,JSON.stringify(value,null,2));fs.renameSync(tmp,file);};
 const contains=(root,file)=>{const relative=path.relative(path.resolve(root),path.resolve(file));return relative===''||!relative.startsWith('..'+path.sep)&&relative!=='..'&&!path.isAbsolute(relative);};
 const backupId=directory=>createHash('sha256').update(path.resolve(directory).toLowerCase()).digest('hex').slice(0,24);
@@ -23,7 +23,7 @@ export function dataManager({root,home,baseFile,credentialDirectory,getRuntime,g
  const register=directory=>{directory=path.resolve(directory);if(!catalog.includes(directory)){catalog.push(directory);atomic(catalogFile,catalog);}};
  async function list(){
   const directories=new Set(catalog);try{for(const e of await fsp.readdir(backupRoot,{withFileTypes:true}))if(e.isDirectory())directories.add(path.join(backupRoot,e.name));}catch(e){if(e.code!=='ENOENT')throw e;}
-  const rows=[];for(const directory of directories){try{const m=JSON.parse(await fsp.readFile(path.join(directory,'manifest.json'),'utf8'));if(m.format!==BACKUP_FORMAT)continue;let verification;try{verification=JSON.parse(await fsp.readFile(path.join(directory,'verification.json'),'utf8'));}catch{}rows.push({id:backupId(directory),directory,created_at:m.created_at,bytes:m.total_bytes,files:m.files.length,context:m.context||null,verified_at:verification?.verified_at||null});}catch{}}
+  const rows=[];for(const directory of directories){try{const m=JSON.parse(await fsp.readFile(path.join(directory,'manifest.json'),'utf8'));if(!isBackupFormat(m.format))continue;let verification;try{verification=JSON.parse(await fsp.readFile(path.join(directory,'verification.json'),'utf8'));}catch{}rows.push({id:backupId(directory),directory,created_at:m.created_at,bytes:m.total_bytes,files:m.files.length,context:m.context||null,verified_at:verification?.verified_at||null});}catch{}}
   return rows.sort((a,b)=>b.created_at.localeCompare(a.created_at));
  }
  async function backup(destinationRoot=backupRoot,{includeConnections=!applicationSettings(getRuntime().db).demo}={}){const runtime=getRuntime(),verified=await createFullBackup({db:runtime.db,root,dataRoot:runtime.dataRoot,credentialDirectory,destinationRoot,includeConnections,context:getContext(),onProgress:progress});register(verified.directory);return verified;}

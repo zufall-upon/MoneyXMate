@@ -110,7 +110,7 @@ export async function connectMoneyForward(apiKey, fetchImpl = globalThis.fetch) 
   }
 
   const init = await rpc('initialize', {
-    protocolVersion, capabilities: {}, clientInfo: { name: 'MoneyOwn', version: '0.2.0' }
+    protocolVersion, capabilities: {}, clientInfo: { name: 'MoneyXMate', version: '0.2.0' }
   });
   if (!['2025-03-26', '2025-06-18', '2025-11-25'].includes(init.protocolVersion)) {
     throw new Error('MoneyForward MCPのプロトコルバージョンに未対応です');

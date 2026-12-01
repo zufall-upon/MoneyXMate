@@ -2,7 +2,7 @@
 
 各画面の右上「日々の取り込み」を押すと、接続済みのMF会計・Moneytree・MF請求書をまとめて更新します。Moneytreeだけ更新する場合は、隣の「詳細取り込み」からMoneytreeの「ChatGPT経由で更新」を押します。チャットへ依頼文を入力する必要はありません。取得中の状態、追加・取込済み件数、取得範囲と原本、自動検算の結果を同じ画面で確認できます。画面を閉じてもアプリが起動中なら取得を継続し、完了後はホーム・カレンダーの表示を更新します。
 
-このPCにCodexがインストールされ、本人のChatGPTアカウントでMoneytreeが接続されていることが必要です。接続できない場合は、CodexでMoneytreeの接続を確認してから再実行します。認証情報をMoneyOwnMateへ貼り付ける必要はありません。Moneytreeの金融機関巡回を起動する機能ではなく、その時点でMoneytreeが返すデータを取得します。
+このPCにCodexがインストールされ、本人のChatGPTアカウントでMoneytreeが接続されていることが必要です。接続できない場合は、CodexでMoneytreeの接続を確認してから再実行します。認証情報をMoneyXMateへ貼り付ける必要はありません。Moneytreeの金融機関巡回を起動する機能ではなく、その時点でMoneytreeが返すデータを取得します。
 
 内部ではCodex公式App Serverのstdio接続を使用します。`app/installed` でMoneytreeが利用可能かを確認し、保存されない読み取り用コンテキストから、公開された `mcpServer/tool/call` で `moneytree.show-transactions` と `moneytree.show-accounts` だけを呼びます。読み取り専用の宣言も確認します。`turn/start` による会話・モデル実行、別のアプリのツール呼出、MoneytreeやChatGPTの認証情報の抽出・転用は行いません。予期しない許可要求は自動承認せず、取得を止めます。
 
@@ -14,6 +14,6 @@
 
 定期実行も `POST /api/moneytree-sync/start` に `{request_key:一意の依頼ID,trigger:"scheduled"}` を渡し、`GET /api/moneytree-sync` で該当実行の完了を確認します。手動ボタンは同じAPIへ `trigger:"manual"` で依頼します。任意のコマンド・ツール・保存先・期間をAPIから指定することはできません。接続先は既存の127.0.0.1のアプリ内に限られ、新たな外部公開口は作りません。
 
-動作確認は2026-11-29、このPCに導入されたCodex CLI 0.167.0-alpha.4.1と、実際に接続済みのMoneytreeで行いました。公式App Serverの提供状況やMoneytree接続の利用可否は導入先で確認が必要です。実行ファイルの更新後は既定のインストール先から検出し、明示指定が必要な場合だけ起動環境の `MONEYOWN_CODEX_BIN` を使用できます。
+動作確認は2026-11-29、このPCに導入されたCodex CLI 0.167.0-alpha.4.1と、実際に接続済みのMoneytreeで行いました。公式App Serverの提供状況やMoneytree接続の利用可否は導入先で確認が必要です。実行ファイルの更新後は既定のインストール先から検出し、明示指定が必要な場合だけ起動環境の `MONEYXMATE_CODEX_BIN` を使用できます。
 
 参考：[Codex App Server](https://learn.chatgpt.com/docs/app-server)、[Moneytreeの接続モデル](https://mcp.getmoneytree.com/docs/concepts)。

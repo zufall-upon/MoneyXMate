@@ -67,13 +67,13 @@ function render(y,m,days){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const reviewUi=createSourceReviewUi({onChange:load,openReconciliation:id=>{
-  window.dispatchEvent(new CustomEvent('moneyown:view',{detail:'meReview'}));
+  window.dispatchEvent(new CustomEvent('moneyxmate:view',{detail:'meReview'}));
   document.querySelectorAll('.reconciliation-card.is-target').forEach(card=>card.classList.remove('is-target'));
   const card=document.querySelector(`[data-reconciliation-source="${id}"]`);if(card){card.classList.add('is-target');card.tabIndex=-1;card.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});}
 }});
 const calendarEvidence=mountCalendarEvidence({items:()=>items,month:()=>monthPicker.value,openSource:id=>reviewUi.open(id)});
-$('review').addEventListener('click',()=>{$('reviewFilter').value='action';$('reviewFilter').dispatchEvent(new Event('change'));window.dispatchEvent(new CustomEvent('moneyown:view',{detail:'reviewSection'}));});
-$('journalSummary').addEventListener('click',()=>window.dispatchEvent(new CustomEvent('moneyown:view',{detail:'journalBook'})));
+$('review').addEventListener('click',()=>{$('reviewFilter').value='action';$('reviewFilter').dispatchEvent(new Event('change'));window.dispatchEvent(new CustomEvent('moneyxmate:view',{detail:'reviewSection'}));});
+$('journalSummary').addEventListener('click',()=>window.dispatchEvent(new CustomEvent('moneyxmate:view',{detail:'journalBook'})));
 function transactionState(x){return workflowState(x).label;}
 function transactionLink(x){const state=workflowState(x);return state.action_url?`<a href="${esc(state.action_url)}">${state.action==='journal'?'仕訳を開く':state.action==='books'?'帳簿を表示':state.action==='entry'?'仕訳を入力':'設定を開く'}</a>`:'';}
 function transactionTable(rows,empty){
@@ -192,7 +192,7 @@ monthPicker.onchange = () => {
   load();
 };
 prev.onclick=()=>{cursor.setMonth(cursor.getMonth()-1);load()}; next.onclick=()=>{cursor.setMonth(cursor.getMonth()+1);load()}; today.onclick=()=>{cursor=currentMonthDate();load()};
-window.addEventListener('moneyown:imported',()=>load());
+window.addEventListener('moneyxmate:imported',()=>load());
 let revision=null,revisionChecking=false,revisionTimer=null,calendarAlive=true;
 async function checkRevision(){
   if(!calendarAlive||revisionChecking||document.visibilityState==='hidden')return;revisionChecking=true;

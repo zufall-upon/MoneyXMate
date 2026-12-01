@@ -58,7 +58,7 @@ $('attachmentForm').onsubmit=e=>{e.preventDefault();const file=$('archiveAttachm
 $('archiveRows').onchange=e=>{if(e.target.dataset.archivePdf&&e.target.files[0])action(()=>upload(e.target.files[0],e.target.dataset.office,e.target.dataset.archivePdf));};
 $('backupArchive').onclick=()=>{location.href='/data-management';};
 window.addEventListener('pagehide',()=>{disposed=true;clearTimeout(poll);clearTimeout(queryTimer);});
-window.addEventListener('moneyown:imported',()=>{if(!disposed)void refresh();});
+window.addEventListener('moneyxmate:imported',()=>{if(!disposed)void refresh();});
 window.addEventListener('focus',()=>{if(!disposed)void refresh();});
 await refresh();
 

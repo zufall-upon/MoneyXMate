@@ -94,7 +94,7 @@ export function booksState(db,input) {
   return {filters,accounts,entries:selected,generalLedger,history,history_filters:hFilters,history_total:allHistory.length,history_options:[...new Set(allHistory.map(row=>row.action))].map(action=>({value:action,label:historyActions[action]||'その他の操作'})),
     totals:{entries:selected.length,lines:lines.length,debit_yen:lines.reduce((n,l)=>n+l.debit_yen,0),credit_yen:lines.reduce((n,l)=>n+l.credit_yen,0)},
     opening_balances:'開始残高は未照合です。元帳の累計は取込済みの年内仕訳（期首仕訳を含む）だけの増減で、口座・資産等の実残高としては使えません',
-    history_scope:'MoneyOwnMateへの取込・登録後の記録です。MF内で行った過去の訂正・削除は含みません。'};
+    history_scope:'MoneyXMateへの取込・登録後の記録です。MF内で行った過去の訂正・削除は含みません。'};
 }
 function csv(rows) {
   const cell=value=>{

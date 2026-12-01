@@ -8,11 +8,18 @@ $outputBytes = $null
 try {
   Add-Type -AssemblyName System.Security
   $inputBytes = [Convert]::FromBase64String([Console]::In.ReadToEnd().Trim())
-  $entropy = [Text.Encoding]::UTF8.GetBytes('MoneyOwnMate MF API key v1:' + $Scope)
+  $entropy = [Text.Encoding]::UTF8.GetBytes('MoneyXMate MF API key v1:' + $Scope)
   if ($Operation -eq 'protect') {
     $outputBytes = [Security.Cryptography.ProtectedData]::Protect($inputBytes, $entropy, [Security.Cryptography.DataProtectionScope]::CurrentUser)
   } else {
-    $outputBytes = [Security.Cryptography.ProtectedData]::Unprotect($inputBytes, $entropy, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+    try {
+      $outputBytes = [Security.Cryptography.ProtectedData]::Unprotect($inputBytes, $entropy, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+    } catch {
+      # Read existing encrypted connections without changing or copying their values.
+      $legacyEntropy = [Text.Encoding]::UTF8.GetBytes('MoneyOwnMate MF API key v1:' + $Scope)
+      try { $outputBytes = [Security.Cryptography.ProtectedData]::Unprotect($inputBytes, $legacyEntropy, [Security.Cryptography.DataProtectionScope]::CurrentUser) }
+      finally { [Array]::Clear($legacyEntropy, 0, $legacyEntropy.Length) }
+    }
   }
   [Console]::Out.Write([Convert]::ToBase64String($outputBytes))
 } catch {

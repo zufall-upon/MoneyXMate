@@ -59,7 +59,7 @@ export function mountDailyImport(header) {
     if(!alive)return;renderImportVerification($('dailyImportVerification'),report.verification);
     status('Moneytreeの更新が完了しました。追加 '+number(report.inserted)+'件・取込済み '+number(report.duplicates)+'件。');
     $('dailyImportCounts').replaceChildren();for(const [label,value] of [['追加',report.inserted],['取込済み',report.duplicates],['摘要更新',report.description_updates],['購入内容の自動紐付け',report.automatic_purchases]]){const item=document.createElement('span');item.textContent=label+' '+number(value)+'件';$('dailyImportCounts').append(item);}
-    $('dailyImportResultActions').hidden=false;await refresh();window.dispatchEvent(new CustomEvent('moneyown:imported',{detail:{provider:'moneytree-mcp',...report}}));
+    $('dailyImportResultActions').hidden=false;await refresh();window.dispatchEvent(new CustomEvent('moneyxmate:imported',{detail:{provider:'moneytree-mcp',...report}}));
   }});
   async function refresh(){
     try{
@@ -91,19 +91,19 @@ export function mountDailyImport(header) {
       renderImportVerification($('dailyImportVerification'),data.verification);
       const counts=[['追加',data.inserted],['取込済み',data.duplicates],['摘要更新',data.description_updates],['Moneytreeと一致',data.matched],['購入内容の自動紐付け',data.automatic_purchases],['照合待ち',data.pending],['元データの変更',data.revisions],['不正',data.invalid]];
       for(const [label,value] of counts){if(value==null)continue;const item=document.createElement('span');item.textContent=label+' '+number(value)+'件';$('dailyImportCounts').append(item);}
-      $('dailyImportResultActions').hidden=false;await refresh();window.dispatchEvent(new CustomEvent('moneyown:imported',{detail:data}));
+      $('dailyImportResultActions').hidden=false;await refresh();window.dispatchEvent(new CustomEvent('moneyxmate:imported',{detail:data}));
     }catch(error){if(alive)status(error.message,true);}finally{file.value='';if(alive)setBusy(false);}
   });
   $('dailyImportCopy').addEventListener('click',async()=>{
     const from=$('dailyImportFrom').value,to=$('dailyImportTo').value;
     if(!from||!to||from>to){status('取得する開始日と終了日を確認してください。',true);return;}
-    const text=`接続済みのMoneytreeから、${from}〜${to}の全口座の明細を読み取り専用で取得し、MoneyOwnMateへ取り込むJSONファイルを作ってください。ページの省略や件数の切り捨てをせず、各ページの件数を確認してください。形式は {"provider":"moneytree-mcp","pages":[{"startDate":"${from}","endDate":"${to}","totalCount":各ページのtransactions件数,"transactions":[...]}]}。各明細にはid、account_id、date、amount（円の符号付き整数）、currency（JPY）、description、account_name、category_nameを元の値で含めてください。期間を分割した場合は各ページの実際の期間を記録してください。未取得の口座・通貨・投資明細があれば明示してください。金融サービスのデータや設定は変更しないでください。`;
+    const text=`接続済みのMoneytreeから、${from}〜${to}の全口座の明細を読み取り専用で取得し、MoneyXMateへ取り込むJSONファイルを作ってください。ページの省略や件数の切り捨てをせず、各ページの件数を確認してください。形式は {"provider":"moneytree-mcp","pages":[{"startDate":"${from}","endDate":"${to}","totalCount":各ページのtransactions件数,"transactions":[...]}]}。各明細にはid、account_id、date、amount（円の符号付き整数）、currency（JPY）、description、account_name、category_nameを元の値で含めてください。期間を分割した場合は各ページの実際の期間を記録してください。未取得の口座・通貨・投資明細があれば明示してください。金融サービスのデータや設定は変更しないでください。`;
     $('dailyImportRequest').value=text;
     try{await navigator.clipboard.writeText(text);status('取得の依頼文をコピーしました。Moneytreeに接続済みのチャットへ貼り付けてください。');}
     catch{$('dailyImportRequest').hidden=false;$('dailyImportRequest').focus();$('dailyImportRequest').select();status('依頼文を表示しました。コピーしてMoneytreeに接続済みのチャットへ貼り付けてください。');}
   });
-  dialog.querySelectorAll('[data-import-view]').forEach(link=>link.addEventListener('click',event=>{if(['/', '/calendar'].includes(location.pathname)){event.preventDefault();dialog.close();window.dispatchEvent(new CustomEvent('moneyown:view',{detail:link.dataset.importView}));}}));
+  dialog.querySelectorAll('[data-import-view]').forEach(link=>link.addEventListener('click',event=>{if(['/', '/calendar'].includes(location.pathname)){event.preventDefault();dialog.close();window.dispatchEvent(new CustomEvent('moneyxmate:view',{detail:link.dataset.importView}));}}));
   $('dailyImportReload').addEventListener('click',()=>location.reload());
-  window.addEventListener('moneyown:imported',()=>{if(alive)void refresh();});
+  window.addEventListener('moneyxmate:imported',()=>{if(alive)void refresh();});
   window.addEventListener('pagehide',event=>{if(!event.persisted)alive=false;},{once:true});
 }
