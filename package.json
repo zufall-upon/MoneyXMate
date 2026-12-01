@@ -13,7 +13,8 @@
     "check:public": "node scripts/check-public.mjs",
     "audit:literals": "node scripts/audit-literals.mjs",
     "audit:assumptions": "node scripts/audit-assumptions.mjs",
-    "package:win": "node scripts/package-release.mjs"
+    "package:win": "node scripts/package-release.mjs",
+    "site:build": "node scripts/build-site.mjs"
   },
   "engines": {
     "node": ">=22.14"

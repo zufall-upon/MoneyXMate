@@ -1,0 +1,15 @@
+import fs from 'node:fs';import path from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
+const root=fileURLToPath(new URL('../',import.meta.url));
+export function buildPublicSite({output=path.join(root,'work','site-build'),config=JSON.parse(fs.readFileSync(path.join(root,'site','config.json'),'utf8'))}={}){
+ const url=new URL(config.site_url);if(url.protocol!=='https:'||!url.pathname.endsWith('/'))throw Error('公開サイトのHTTPS URLを確認してください');
+ if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(config.repository)||!/^[-_A-Za-z0-9]{20,200}$/.test(config.google_site_verification))throw Error('公開先とGoogle確認タグを確認してください');
+ const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')),repo='https://github.com/'+config.repository,release=repo+'/releases/tag/v'+pkg.version,download=repo+'/releases/download/v'+pkg.version+'/MoneyXMate-'+pkg.version+'-win-x64.zip';
+ const data={'@context':'https://schema.org','@type':'SoftwareApplication',name:'MoneyXMate',applicationCategory:'FinanceApplication',operatingSystem:'Windows x64',url:url.href,downloadUrl:download,softwareVersion:pkg.version,image:url.href+'assets/dashboard.png',offers:{'@type':'Offer',price:'0',priceCurrency:'JPY'},license:repo+'/blob/main/LICENSE',author:{'@type':'Person',name:config.repository.split('/')[0],url:'https://github.com/'+config.repository.split('/')[0]}};
+ const values={VERIFICATION:config.google_site_verification,SITE_URL:url.href,REPO_URL:repo,RELEASE_URL:release,DOWNLOAD_URL:download,VERSION:pkg.version,YEAR:new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Tokyo'}).slice(0,4),STRUCTURED_DATA:JSON.stringify(data).replaceAll('<','\\u003c')};
+ const template=fs.readFileSync(path.join(root,'site','index.html'),'utf8'),html=template.replace(/\{\{([A-Z_]+)\}\}/g,(_,key)=>{if(!(key in values))throw Error('未設定のサイト項目です');return values[key];});
+ output=path.resolve(output);if(fs.existsSync(output))throw Error('出力先が既にあります。新しい出力先を指定してください');fs.mkdirSync(path.join(output,'assets'),{recursive:true});fs.writeFileSync(path.join(output,'index.html'),html);fs.copyFileSync(path.join(root,'site','style.css'),path.join(output,'style.css'));
+ for(const [from,to]of [['docs/images/demo-home.png','dashboard.png'],['public/favicon.png','favicon.png'],['public/fonts/outfit-v1.ttf','outfit.ttf'],['public/fonts/Outfit-OFL.txt','Outfit-OFL.txt']]){if(!fs.lstatSync(path.join(root,from)).isFile())throw Error('公開用画像・フォントを確認してください');fs.copyFileSync(path.join(root,from),path.join(output,'assets',to));}
+ fs.writeFileSync(path.join(output,'.nojekyll'),'');fs.writeFileSync(path.join(output,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+url.href+'</loc></url></urlset>\n');
+ return {output,url:url.href,version:pkg.version,verification_tag:true,assets:4};
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){try{console.log(JSON.stringify(buildPublicSite({output:process.argv[2]})));}catch(e){console.error(e.message);process.exitCode=1;}}

@@ -32,9 +32,9 @@ jobs:
           $report = Get-Content -LiteralPath release/build-report.json -Raw | ConvertFrom-Json
           if ($report.tag -ne $env:RELEASE_TAG) { throw 'Tag and package version differ' }
           $notes = 'docs/releases/' + $env:RELEASE_TAG + '.md'
-          gh release create $env:RELEASE_TAG --verify-tag --draft --prerelease --title ('MoneyXMate ' + $env:RELEASE_TAG) --notes-file $notes
+          gh release create $env:RELEASE_TAG --verify-tag --draft --title ('MoneyXMate ' + $env:RELEASE_TAG) --notes-file $notes
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           gh release upload $env:RELEASE_TAG $report.zip $report.checksums
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          gh release edit $env:RELEASE_TAG --draft=false --prerelease
+          gh release edit $env:RELEASE_TAG --draft=false --prerelease=false --latest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
