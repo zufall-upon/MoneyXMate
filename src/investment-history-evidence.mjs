@@ -4,6 +4,15 @@ import {addInvestmentCapitalEvidence} from './investment-capital-evidence.mjs';
 export function addInvestmentHistoryEvidence(nodes,v){
   const node=(key,title,value,description,rows=[],extra={})=>nodes[key]={key,title,value,description,rows,unit:'yen',...extra};
   const ref=(key,label,extra={})=>({ref:key,label:label||nodes[key].title,value:nodes[key].value,unit:nodes[key].unit,...extra});
+  if(v.mercoin){
+    const {series}=v.mercoin;
+    for(const p of series.points)node(p.evidence_key,series.label+'の参考評価額',p.yen,'月末報告書の保有数量をbitbankの配信価格で円換算しました。',
+      [{label:'月末保有数量',text:p.quantity+' ETH',date:p.report_day},{label:'1 ETHの価格',value:p.price,note:formatJst(p.observed_at)}],
+      {formula:p.quantity+' ETH × '+p.price.toLocaleString('ja-JP')+' 円/ETH（円未満四捨五入）',
+       references:[{label:'月間報告書CSV',url:'/api/investments/mercoin/report?day='+p.report_day},{label:'取得時の相場',url:'/api/investments/mercoin/quote?stamp='+p.stamp}]});
+    node('mercoin-history','メルコイン ／ ETHの評価履歴',series.points.length,'各時点の評価額と計算根拠を確認できます。',
+      series.points.slice().reverse().map(p=>ref(p.evidence_key,formatJst(p.observed_at))),{unit:'count'});
+  }
   for(const observation of v.observations){
     for(const b of observation.balances){const point='investment-point:'+observation.observation_id+':'+b.id,fxkey=b.fx?'investment-fx:'+b.fx.snapshot_id+':'+b.fx.date:null;
       if(fxkey&&!nodes[fxkey])node(fxkey,'USDの円換算レート｜'+b.fx.date,b.fx.jpy_per_usd,'ECBが同じ公表日に示したEUR基準のJPYとUSDから計算した参照レートです。両替時の約定レートではありません。',[

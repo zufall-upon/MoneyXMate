@@ -61,7 +61,7 @@ export async function collectMoneytreeSync(db,id,{connect=connectCodexMoneytree,
   if(report.accounts.verification?.error_count>0||report.accounts.verification?.status==='failed')throw new MoneytreeBridgeError('verification_failed','保存した口座残高の自動検算に不一致または未完了があります。検算結果を確認してください');
   report.verification=report.accounts.verification;report.inserted=report.transactions.inserted;report.duplicates=report.transactions.duplicates;report.description_updates=report.transactions.description_updates;report.automatic_purchases=report.transactions.automatic_purchases;
   update(db,id,{status:'complete',stage:'取得・保存・自動検算が完了',finished_at:now(),report_json:JSON.stringify(report)});
- }catch(error){update(db,id,{status:'failed',stage:report.transactions?'保存した明細があります。結果を確認して再実行できます':'取得を完了できませんでした',finished_at:now(),error_code:error.code||'sync_failed',error:error instanceof MoneytreeBridgeError?error.message:'取得・保存を完了できませんでした。取得原本は保持しています。もう一度更新してください',report_json:JSON.stringify(report)});}
+ }catch(error){const setup=['not_connected','not_installed','requires_confirmation','unsupported_tools'].includes(error.code);update(db,id,{status:setup?'needs_setup':'failed',stage:setup?'ChatGPTの接続は任意です':report.transactions?'保存した明細があります。結果を確認して再実行できます':'取得を完了できませんでした',finished_at:now(),error_code:error.code||'sync_failed',error:error instanceof MoneytreeBridgeError?error.message:'取得・保存を完了できませんでした。取得原本は保持しています。もう一度更新してください',report_json:JSON.stringify(report)});}
  finally{clearTimeout(timer);client?.close();}
  return moneytreeSyncRun(db,id);
 }
@@ -72,7 +72,7 @@ export function moneytreeSyncController(db,{body,json,resolveExecutable=findCode
  const state=async id=>({running:busy,bridge:{available:!!await resolveExecutable()},job:moneytreeSyncRun(db,id),last_success:db.prepare("SELECT id,from_date,to_date,finished_at FROM moneytree_sync_runs WHERE status='complete' ORDER BY id DESC LIMIT 1").get()||null});
  async function begin(input){
   if(Object.keys(input).some(k=>!['request_key','trigger'].includes(k))||typeof input.request_key!=='string'||!/^[-a-zA-Z0-9_]{8,100}$/.test(input.request_key)||!['manual','scheduled'].includes(input.trigger||'manual'))throw Error('更新の依頼を確認してください');
-  const executable=await resolveExecutable();if(!executable)throw new MoneytreeBridgeError('not_installed','このPCのCodexが見つかりません。CodexをインストールしてMoneytreeへ接続してください');
+  const executable=await resolveExecutable();if(!executable)return {code:200,started:false,job:{status:'needs_setup',stage:'ChatGPT経由は未設定です',error:'詳細取り込みでClaude連携またはCSV・JSONを利用できます。',report:{}}};
   const prior=db.prepare('SELECT id FROM moneytree_sync_runs WHERE request_key=?').get(input.request_key);if(prior)return {code:200,started:false,job:moneytreeSyncRun(db,prior.id),promise:busy&&moneytreeSyncRun(db)?.id===prior.id?active:null};
   if(busy)return {code:409,started:false,job:moneytreeSyncRun(db),promise:active};
   const range=moneytreeSyncRange(db,today()),id=Number(db.prepare("INSERT INTO moneytree_sync_runs(request_key,trigger,status,from_date,to_date,stage,started_at) VALUES(?,?,'running',?,?,'取得を開始しています',?)").run(input.request_key,input.trigger||'manual',range.from,range.to,now()).lastInsertRowid);

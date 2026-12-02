@@ -1,3 +1,4 @@
+import {esc,api as holdingsRequest} from './entry-form.js';
 import {mountCloudImport} from './cloud-import.js';
 import {mountMoneytreeImport} from './moneytree-import.js';
 import {mountDirectImport} from './direct-import.js';
@@ -8,6 +9,18 @@ const dateTime=value=>{
   return Number.isNaN(date.getTime())?value:new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'short',timeStyle:'short'}).format(date);
 };
 const shiftDate=(date,days)=>{const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
+function renderClaudeReference({accounts,transactions}) {
+  if(!accounts&&!transactions)return '<p>参照用の記録はまだありません。ChatGPT経由で明細を取得できた日は、そちらの明細を使用します。</p>';
+  const table=(title,snapshot,kind)=>{
+    if(!snapshot)return '<p>'+title+'は未取得です。</p>';
+    const values=snapshot.rows.map(r=>kind==='accounts'?
+      [r.institution_name,r.account_nickname,r.account_balance_original_currency,r.account_currency]:
+      [r.transaction_date,r.transaction_description,r.transaction_amount,r.account_currency]);
+    const headers=kind==='accounts'?['金融機関','口座','残高','通貨']:['日付','摘要','金額','通貨'];
+    return '<h4>'+title+' '+values.length+'件</h4><p>'+esc(snapshot.from_day?snapshot.from_day+' ～ '+snapshot.to_day:snapshot.to_day)+' ／ 取得 '+esc(dateTime(snapshot.fetched_at))+'</p><div class="table-scroll"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+values.map(row=>'<tr>'+row.map(x=>'<td>'+esc(typeof x==='number'?x.toLocaleString('ja-JP',{maximumFractionDigits:12}):x)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  };
+  return '<p>Claudeの明細には取引IDがないため、ここで原本を確認できます。帳簿への登録には対応するCSV・JSONを利用できます。</p>'+table('口座残高',accounts,'accounts')+table('取引明細',transactions,'transactions');
+}
 export function renderImportVerification(target,report){
   target.replaceChildren();if(!report){target.hidden=true;return;}target.hidden=false;target.dataset.accent=report.status==='failed'?'negative':report.status==='attention'?'review':'positive';
   const heading=document.createElement('h3');heading.textContent=(report.status==='failed'?'⚠ ':report.status==='attention'?'△ ':'✓ ')+'自動検算：'+(report.status==='failed'?'不一致・検査未完了':report.status==='attention'?'計算一致・確認事項あり':'一致');target.append(heading);
@@ -30,14 +43,18 @@ export function mountDailyImport(header) {
   const detailsButton=document.createElement('button');detailsButton.type='button';detailsButton.className='secondary daily-import-details';detailsButton.textContent='詳細取り込み';detailsButton.setAttribute('aria-haspopup','dialog');detailsButton.setAttribute('aria-controls','dailyImportDialog');const actions=document.createElement('div');actions.className='daily-import-actions';actions.append(trigger,detailsButton);header.append(actions);
   const dialog=document.createElement('dialog');dialog.id='dailyImportDialog';dialog.className='daily-import-dialog';dialog.setAttribute('aria-labelledby','dailyImportTitle');
   dialog.innerHTML=`<div class="daily-import-heading"><h2 id="dailyImportTitle">詳細取り込み</h2><button type="button" class="secondary" data-close>閉じる</button></div>
-    <p class="daily-import-note">MCP・APIで明細や帳票をこのPCへ取得します。初回だけ接続し、取得先と期間を確認してください。</p>
+    <p class="daily-import-note">MCP・APIで明細や帳票をこのPCへ取得します。使う連携だけ設定できます。Claude・ChatGPTの両方が未設定でも、MF連携と対応するCSV・JSONを利用できます。</p>
     <div class="daily-import-sources">
       <section id="mfDirectPanel" class="daily-import-source daily-import-direct"></section>
-      <section class="daily-import-source"><div><h3>Moneytree</h3><p>銀行・カード明細</p><p data-status="moneytree-mcp" class="daily-import-meta">保存状況を確認中…</p></div>
-        <div class="daily-import-source-actions"><button type="button" id="moneytreeUpdate">ChatGPT経由で更新</button></div>
-        <div class="daily-import-source-detail"><p>このPCのChatGPT連携を使って、全口座の明細と残高を取得します。チャットへの入力は不要です。</p><p id="moneytreeUpdateStatus" class="moneytree-sync-status" role="status" aria-live="polite" data-accent="info">更新状況を確認しています。</p><div id="moneytreeUpdateDetails" class="moneytree-sync-details"></div>
+      <section class="daily-import-source"><div><h3>Moneytree</h3><p>銀行・カード明細、口座残高、保有銘柄</p><p data-status="moneytree-mcp" class="daily-import-meta">保存状況を確認中…</p></div>
+        <div class="daily-import-source-actions"><button type="button" id="moneytreeUpdate">ChatGPT/Claude経由で更新</button></div>
+        <div class="daily-import-source-detail"><p>ChatGPTで明細と残高を取得します。下のClaude連携を有効にすると、保有銘柄も更新します。</p><div id="moneytreeUpdateStatus" class="moneytree-sync-status cloud-import-sources" role="status" aria-live="polite">更新状況を確認しています。</div><div id="moneytreeUpdateDetails" class="moneytree-sync-details"></div>
+          <fieldset><legend>保有銘柄（Claude経由）</legend><label><input type="checkbox" id="holdingsEnabled" disabled> Moneytreeの更新と日々の取り込みでClaudeを使う</label> <button type="button" id="holdingsRefresh" class="secondary" disabled>銘柄だけ更新</button><p class="daily-import-meta">このPCのClaude CodeとClaudeに接続したMoneytreeを使います。銘柄・評価額を取得します。ChatGPT経由で取得できないときは、口座残高と直近30日の明細も参照用に保存します。取得ごとにClaudeの利用枠を使います。</p><p id="holdingsStatus" role="status"></p><details id="claudeReference"><summary>Claudeで取得した口座・明細を確認</summary><div id="claudeReferenceRows"></div></details></fieldset>
           <details><summary>補完用：取得済みJSONを取り込む</summary><button type="button" class="secondary" data-upload="moneytree-mcp">明細JSONを取り込む</button><div class="daily-import-request"><label>開始日<input type="date" id="dailyImportFrom"></label><label>終了日<input type="date" id="dailyImportTo"></label><button type="button" class="secondary" id="dailyImportCopy">取得の依頼文をコピー</button></div>
             <p class="daily-import-meta">前回の明細日から7日重ねた期間を候補にします。同じ取引IDは再登録しません。</p><textarea id="dailyImportRequest" aria-label="Moneytreeへの取得依頼文" readonly hidden></textarea></details></div></section>
+      <section class="daily-import-source"><div><h3>メルコイン</h3><p>ETHの月末保有数量</p><p id="mercoinImportState" class="daily-import-meta" role="status"></p></div>
+        <div class="daily-import-source-actions"><button type="button" data-upload="mercoin">月間報告書CSVを取り込む</button></div>
+        <p class="daily-import-source-detail">数量は報告書で、円換算の参考価格は「日々の取り込み」で更新します。<a href="https://help.jp.mercari.com/guide/articles/1369/" target="_blank" rel="noreferrer">報告書の取得方法</a></p></section>
       <section class="daily-import-source"><div><h3>マネーフォワード ME（CSV補完）</h3><p>家計簿の収入・支出詳細</p><p data-status="moneyforward-me" class="daily-import-meta">保存状況を確認中…</p></div>
         <div class="daily-import-source-actions"><button type="button" data-upload="moneyforward-me">明細CSVを取り込む</button></div>
         <p class="daily-import-source-detail">Moneytreeと重なる明細は照合し、判断できないものは照合待ちにします。<a href="https://moneyforward.com/cf" target="_blank" rel="noreferrer noopener">MEを開く ↗</a></p></section>
@@ -55,12 +72,7 @@ export function mountDailyImport(header) {
   const setBusy=value=>{busy=value;dialog.querySelectorAll('[data-upload]').forEach(b=>b.disabled=value);trigger.disabled=value;};
   function status(text,error=false){result.hidden=false;message.textContent=text;message.classList.toggle('error',error);}
   const direct=mountDirectImport(dialog,{status});
-  const moneytree=mountMoneytreeImport(dialog,{onComplete:async report=>{
-    if(!alive)return;renderImportVerification($('dailyImportVerification'),report.verification);
-    status('Moneytreeの更新が完了しました。追加 '+number(report.inserted)+'件・取込済み '+number(report.duplicates)+'件。');
-    $('dailyImportCounts').replaceChildren();for(const [label,value] of [['追加',report.inserted],['取込済み',report.duplicates],['摘要更新',report.description_updates],['購入内容の自動紐付け',report.automatic_purchases]]){const item=document.createElement('span');item.textContent=label+' '+number(value)+'件';$('dailyImportCounts').append(item);}
-    $('dailyImportResultActions').hidden=false;await refresh();window.dispatchEvent(new CustomEvent('moneyxmate:imported',{detail:{provider:'moneytree-mcp',...report}}));
-  }});
+  const moneytree=mountMoneytreeImport(dialog);
   async function refresh(){
     try{
       const response=await fetch('/api/daily-import');const state=await response.json();if(!response.ok)throw Error(state.error||'保存状況を取得できません');if(!alive)return;
@@ -73,17 +85,57 @@ export function mountDailyImport(header) {
       if(!defaultsSet){const last=state.sources['moneytree-mcp'].last_date;const end=state.today;$('dailyImportTo').value=end;$('dailyImportFrom').value=shiftDate(last&&last<end?last:end,last?-7:-30);defaultsSet=true;}
     }catch(error){if(alive)status('保存状況を取得できません。'+error.message,true);}
   }
-  const openDetails=()=>{dialog.showModal();void refresh();void direct.refresh();void moneytree.refresh();};
-  mountCloudImport({trigger,detailsButton,openDetails,main:document.querySelector('body main')});
+  $('claudeReference').addEventListener('toggle',async()=>{
+    if(!$('claudeReference').open)return;
+    const holder=$('claudeReferenceRows');holder.textContent='読み込み中…';
+    try{const data=await holdingsRequest('/api/investments/claude-reference');holder.innerHTML=renderClaudeReference(data);}catch(e){holder.textContent=e.message;}
+  });
+  const holdingsUrl='/api/investments/holdings',toggle=$('holdingsEnabled'),update=$('holdingsRefresh'),info=$('holdingsStatus');
+  let changingHoldings=false;
+  async function holdingsAction(action){
+    if(changingHoldings)return;
+    changingHoldings=true;toggle.disabled=update.disabled=true;
+    if(action==='refresh')info.textContent='Claude経由で保有銘柄を取得しています…';
+    let message='';
+    try{
+      if(action==='settings')await holdingsRequest(holdingsUrl,{action,enabled:toggle.checked});
+      if(action==='refresh'){
+        const r=await holdingsRequest(holdingsUrl,{action});
+        message=r.status==='needs_setup'?r.message+' ':r.accounts+'口座・保有明細'+r.received+'件を取得しました。 ';
+        if(r.status==='complete')window.dispatchEvent(new CustomEvent('moneyxmate:imported',{detail:{provider:'holdings'}}));
+      }
+    }catch(error){message=error.message+' ';}
+    try{
+      const s=await holdingsRequest(holdingsUrl);
+      toggle.checked=s.enabled;toggle.disabled=s.running;update.disabled=!s.enabled||s.running;
+      info.textContent=message+(s.running?'取得中':s.last_error?s.last_error===message.trim()?'':s.last_error:s.enabled?'Moneytreeの更新と日々の取り込みで取得します。':'自動取得はオフです。')+(s.fetched_at?' 最終取得 '+dateTime(s.fetched_at):'');
+    }catch(error){info.textContent=message+error.message;}
+    finally{changingHoldings=false;}
+  }
+  toggle.addEventListener('change',()=>void holdingsAction('settings'));
+  update.addEventListener('click',()=>void holdingsAction('refresh'));
+  async function refreshMercoinState(){
+    const node=$('mercoinImportState');
+    try{const state=await holdingsRequest('/api/investments/mercoin');node.textContent=state?.report?state.report.day+' 月末 ／ '+state.report.quantity+' ETH':'報告書は未登録です。';}
+    catch(e){node.textContent=e.message;}
+  }
+  const openDetails=()=>{dialog.showModal();void refreshMercoinState();void holdingsAction();void refresh();void direct.refresh();void moneytree.refresh();void cloud.refresh();};
+  const cloud=mountCloudImport({trigger,detailsButton,openDetails,main:document.querySelector('body main'),moneytreeButton:$('moneytreeUpdate'),moneytreeStatus:$('moneytreeUpdateStatus')});
   dialog.querySelector('[data-close]').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('cancel',event=>{if(busy){event.preventDefault();status('取り込み中です。結果が出るまでお待ちください。');}});
   dialog.addEventListener('close',()=>{file.value='';});
   dialog.querySelectorAll('[data-upload]').forEach(button=>button.addEventListener('click',()=>{
-    provider=button.dataset.upload;file.accept=provider==='moneytree-mcp'?'.json':provider==='moneyforward-me'?'.csv':'.csv,.json';file.value='';file.click();
+    provider=button.dataset.upload;file.accept=provider==='moneytree-mcp'?'.json':provider?'.csv':'.csv,.json';file.value='';file.click();
   }));
   file.addEventListener('change',async()=>{
     const selected=file.files[0];if(!selected||busy)return;setBusy(true);$('dailyImportCounts').replaceChildren();$('dailyImportResultActions').hidden=true;$('dailyImportResultTitle').textContent='取り込み結果';status(selected.name+' を取り込み中…');
     try{
+      if(provider==='mercoin'){
+        const response=await fetch('/api/investments/mercoin/report',{method:'POST',headers:{'content-type':'text/csv'},body:selected});
+        const data=await response.json();if(!response.ok)throw Error(data.error||'報告書を取り込めませんでした。');
+        status(data.day+' 月末 '+data.quantity+' ETH'+(data.duplicates?'（取込済み）':' を登録しました。')+' 「日々の取り込み」で円換算額を更新できます。');
+        await refreshMercoinState();window.dispatchEvent(new CustomEvent('moneyxmate:imported',{detail:{provider:'mercoin'}}));return;
+      }
       const response=await fetch('/api/import',{method:'POST',headers:{'content-type':/\.json$/i.test(selected.name)?'application/json':'text/csv','x-import-provider':provider},body:selected});
       const data=await response.json();if(!response.ok)throw Error(data.error||'取り込みに失敗しました');if(!alive)return;
       const name=data.provider==='moneyforward-me'?'マネーフォワード ME':data.provider==='moneytree-mcp'?'Moneytree':'ファイル';
@@ -104,6 +156,6 @@ export function mountDailyImport(header) {
   });
   dialog.querySelectorAll('[data-import-view]').forEach(link=>link.addEventListener('click',event=>{if(['/', '/calendar'].includes(location.pathname)){event.preventDefault();dialog.close();window.dispatchEvent(new CustomEvent('moneyxmate:view',{detail:link.dataset.importView}));}}));
   $('dailyImportReload').addEventListener('click',()=>location.reload());
-  window.addEventListener('moneyxmate:imported',()=>{if(alive)void refresh();});
+  window.addEventListener('moneyxmate:imported',()=>{if(!alive)return;void refresh();if(dialog.open){void holdingsAction();void moneytree.refresh();}});
   window.addEventListener('pagehide',event=>{if(!event.persisted)alive=false;},{once:true});
 }

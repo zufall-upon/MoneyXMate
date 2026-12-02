@@ -11,8 +11,8 @@ export const TAX_SOURCES=[
   {name:'所得税率・付加税（国税庁）',url:'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/2260.htm'},
   {name:'消費税の特例（国税庁）',url:'https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/invoice-review/index.htm'},
   {name:'税込経理（国税庁）',url:'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shohi/6375.htm'},
-  {name:'個人事業税（宮城県の参考資料）',url:'https://www.pref.miyagi.jp/soshiki/zeimu/kojinjigyou.html'},
-  {name:'住民税の参考資料（大崎市。適用額は本人が設定）',url:'https://www.city.osaki.miyagi.jp/material/files/group/7/tebiki.pdf'},
+  {name:'個人住民税・個人事業税（地方税法・e-Gov）',url:'https://laws.e-gov.go.jp/law/325AC0000000226'},
+  {name:'森林環境税（林野庁）',url:'https://www.rinya.maff.go.jp/j/keikaku/kankyouzei/kankyouzei_jouyozei.html'},
   {name:'ふるさと納税（国税庁）',url:'https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1155.htm'}
 ];
 export const sum=rows=>rows.reduce((n,v)=>n+v,0);

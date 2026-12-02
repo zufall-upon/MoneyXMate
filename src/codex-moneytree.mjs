@@ -40,6 +40,8 @@ export async function connectCodexMoneytree({cwd=process.cwd(),executable,resolv
  const rpc=rpcFactory(binary,{cwd});
  try{
   await rpc.request('initialize',{clientInfo:{name:'moneyxmate',title:'MoneyXMate local import',version:'0.1.0'}});rpc.notify('initialized');
+  const login=await rpc.request('account/read',{refreshToken:false});
+  if(!login.account || !['chatgpt','chatgptAuthTokens'].includes(login.account.type))throw new MoneytreeBridgeError('not_connected','ChatGPTによる取得は未設定です。詳細取り込みでClaude連携、またはCSV・JSONを選べます。');
   const installed=await rpc.request('app/installed',{forceRefresh:true});if(!installed.apps?.some(a=>a.id===MONEYTREE_APP&&a.enabled&&a.callable))throw new MoneytreeBridgeError('not_connected','ChatGPTのMoneytree連携が利用できません。CodexでMoneytreeへ接続してから更新してください');
   // This is a transient tool context only. No turn/start, model execution, or saved chat is created.
   const started=await rpc.request('thread/start',{ephemeral:true,cwd,sandbox:'read-only'}),threadId=started.thread?.id;if(!threadId)throw new MoneytreeBridgeError('protocol','ChatGPTの取得処理を開始できません');

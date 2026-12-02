@@ -13,6 +13,7 @@ import {latestPlanner} from './planner-live.mjs';
 import {dataFreshness} from './data-freshness.mjs';
 import {utilityJournalOriginal} from './household-utility-audit.mjs';
 import {fxController} from './investment-fx.mjs';
+import {mercoinRoutes} from './mercoin.mjs';
 import {saveDashboardAmendments} from './dashboard-amendments.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -97,6 +98,22 @@ const server=http.createServer(async(req,res)=>{
       const input=JSON.parse((await body(req,10000)).toString('utf8'));return json(res,200,saveApplicationSettings(db,input));
     }
     if(applicationSettings(db).demo&&req.method==='POST'&&/^\/api\/(?:cloud-import|moneytree-sync|direct-import|invoice-archive|investments|investment-fx)/.test(u.pathname))return json(res,403,{error:'架空データのデモでは外部連携を実行しません。元の帳簿へ戻って接続してください'});
+    if(await mercoinRoutes(db,req,res,u,{body,json,contextId:context.id}))return;
+    if(req.method==='GET'&&u.pathname==='/api/investments/claude-reference')return json(res,200,runtime.bankReference.latest());
+    if(u.pathname==='/api/investments/holdings'){
+      const holdings=runtime.holdings;
+      if(req.method==='GET')return json(res,200,holdings.state());
+      if(req.method==='POST'){
+        if(!req.headers['content-type']?.startsWith('application/json')||req.headers['x-moneyxmate-context']!==context.id)throw Error('詳細取り込みから実行してください');
+        const input=JSON.parse((await body(req,1000)).toString('utf8'));
+        if(input.action==='settings'){
+          if(cloudRoutes.state().running)throw Error('日々の取り込みが完了してから設定を変更してください。');
+          return json(res,200,holdings.setEnabled(input.enabled));
+        }
+        if(input.action==='refresh')return json(res,200,await holdings.run());
+        throw Error('銘柄取得の操作を確認してください');
+      }
+    }
     if(await invoiceRoutes(req,res,u))return;
     if(await directRoutes(req,res,u))return;
     if(await moneytreeRoutes(req,res,u))return;

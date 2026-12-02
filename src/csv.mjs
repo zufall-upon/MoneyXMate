@@ -6,7 +6,7 @@ export function decodeCsv(bytes) {
   }
 }
 
-export function parseCsv(text) {
+export function parseCsvRows(text) {
   const rows = [];
   let row = [];
   let cell = '';
@@ -48,6 +48,10 @@ export function parseCsv(text) {
   }
   if (quoted) throw new Error('CSVの引用符が閉じていません');
   finishRow();
+  return rows;
+}
+export function parseCsv(text) {
+  const rows = parseCsvRows(text);
   const headers = (rows.shift() ?? []).map(label => label.trim());
   if (new Set(headers).size !== headers.length || rows.some(values => values.length !== headers.length)) {
     throw new Error('CSVの列数または見出しが一致しません');

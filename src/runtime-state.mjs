@@ -1,3 +1,6 @@
+import {bankReferenceController} from './claude-bank-reference.mjs';
+import {ensureMercoin,refreshMercoinQuote} from './mercoin.mjs';
+import {holdingsController} from './investment-holdings.mjs';
 import {assertLedgerIdentity} from './ledger-identity.mjs';
 import {applicationSettings,ensureApplicationSettings} from './application-settings.mjs';
 import {upgradeFeedReconciliation} from './feed-upgrade.mjs';
@@ -18,15 +21,19 @@ export function openRuntime({file,port,body,json,credentialDirectory}){
   const invoiceRoutes=invoiceController(db,{port,body,json,credentialStore,directory:path.join(dataRoot,'invoice-archive')});
   directRoutes=directImportController(db,{body,json,credentialStore,directory:path.join(dataRoot,'direct-import')});
   const moneytreeRoutes=moneytreeSyncController(db,{body,json,directory:path.join(dataRoot,'moneytree-sync')});
-  const cloudRoutes=cloudImportController(db,{body,json,sources:cloudSources({direct:directRoutes,moneytree:moneytreeRoutes,invoice:invoiceRoutes}),afterImport:()=>recalculateLatestPlans(db)});
+  const bankReference=bankReferenceController(db);
+  const holdings=holdingsController(db,{authorized:enabled});
+  ensureMercoin(db);
+  const mercoin={enabled:()=>enabled() && !!db.prepare('SELECT 1 FROM mercoin_reports LIMIT 1').get(),run:()=>refreshMercoinQuote(db)};
+  const cloudRoutes=cloudImportController(db,{body,json,sources:cloudSources({direct:directRoutes,moneytree:moneytreeRoutes,invoice:invoiceRoutes,holdings,bankReference,mercoin}),afterImport:()=>recalculateLatestPlans(db)});
   const upgrade=upgradeFeedReconciliation(db,{backup:()=>backupLedger(db,path.join(dataRoot,'automatic-purchases','backups'))});
   const refreshInvestmentFx=fxController(db);syncReceivables(db);
   const plan=planAutomaticPurchases(db),directory=path.join(dataRoot,'automatic-purchases');let backup=null;if(plan.proposals.length)backup=backupLedger(db,path.join(directory,'backups'));
   const automaticStartup=applyAutomaticPurchases(db,{trigger:'startup'});fs.mkdirSync(directory,{recursive:true});fs.writeFileSync(path.join(directory,'startup-last.json'),JSON.stringify({applied_at:new Date().toISOString(),backup,...automaticStartup,upgrade},null,2));
   const check=latestImportCheck(db);if(!check||check.rule_version!==IMPORT_CHECK_VERSION||check.source_revision!==dataRevision(db))runImportChecks(db,{provider:'startup'});
   const ready=Promise.all([directRoutes.ready,invoiceRoutes.ready]);
-  return {db,dataRoot,invoiceRoutes,directRoutes,moneytreeRoutes,cloudRoutes,refreshInvestmentFx,automaticStartup,ready,
-   busy:()=>directRoutes.connection().running||directRoutes.connection().connecting||invoiceRoutes.connection().connecting||invoiceRoutes.isRunning()||moneytreeRoutes.isRunning()||cloudRoutes.state().running||refreshInvestmentFx.isRunning(),
+  return {db,dataRoot,holdings,bankReference,invoiceRoutes,directRoutes,moneytreeRoutes,cloudRoutes,refreshInvestmentFx,automaticStartup,ready,
+   busy:()=>holdings.isRunning()||directRoutes.connection().running||directRoutes.connection().connecting||invoiceRoutes.connection().connecting||invoiceRoutes.isRunning()||moneytreeRoutes.isRunning()||cloudRoutes.state().running||refreshInvestmentFx.isRunning(),
    async close(){await ready;await directRoutes.close();db.exec('PRAGMA wal_checkpoint(TRUNCATE)');db.close();}};
  }catch(e){void directRoutes?.close();db.close();throw e;}
 }

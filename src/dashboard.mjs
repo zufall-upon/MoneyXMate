@@ -17,6 +17,7 @@ import {plannedSales,receivablesAt,realizedSales,registeredReceivablePlans} from
 import {dashboardEvidence} from './dashboard-evidence.mjs';
 import {dashboardIndicators} from './dashboard-indicators.mjs';
 import {dashboardInvestments} from './investments.mjs';
+import {mercoinView} from './mercoin.mjs';
 import {investmentCapital} from './investment-capital.mjs';
 import {monthAudit} from './month-audit.mjs';
 import {dashboardOverview} from './dashboard-overview.mjs';
@@ -76,6 +77,7 @@ export function dashboardState(db,query={},today=japanToday()){
   const state={month,today,as_of:asOf,revision:dataRevision(db),scenario:selected||null,plans,budget,cash,savings,settled,receivables,taxes:{secured_yen:sum(taxes.map(t=>t.secured_yen)),shortage_yen:taxes.some(t=>t.shortage_yen==null)?null:sum(taxes.map(t=>t.shortage_yen)),items:taxes,basis_date:taxPlan.input.as_of,live:taxPlan.live||null},agenda,task_count:tasks.length,pending_duplicates:duplicates.length,imports,recent:rows,notes:['予算は保存した案、明細は表示日までの最新取込を使用します。','支出はカード利用日に計上し、銀行のカード引落を予算から再度引きません。','固定費の残り予算を確保してから、今月あと使える額を表示します。税金・積立は別枠です。','今のペースは変動費だけを経過日数で日割り。固定費は予定額を使用します。','支払済みの判定は予算項目の設定に従います。請求額で完了か契約額まで支払うか未設定の場合は、差額を未払と決めません。']};
   const investmentRows=[...investmentMap.values()].filter(r=>r.date.startsWith(month)&&r.date<=asOf&&actuals.sources.some(s=>s.id===r.source_id&&s.included_in_total&&!['pending','changed'].includes(s.remote_state)&&s.status!=='ignored'));state.investment_receipts={all:[...investmentMap.values()],rows:investmentRows,total_yen:sum(investmentRows.map(r=>r.amount_yen))};
   state.indicators=dashboardIndicators(budget,input,actuals.sources,evidence);state.investments=dashboardInvestments(db,actuals.sources,savings,{month,as_of:asOf});
+  state.investments.mercoin=mercoinView(db,asOf);
   if(state.investments.balances.length){const inv=state.investments;inv.capital=investmentCapital(db,inv,visibleTransactions(db,'1900-01-01',inv.valuation_date));inv.contributions=inv.capital.portfolios.filter(p=>p.kind==='mapped').flatMap(p=>p.deposits.filter(d=>d.date.startsWith(month)&&d.date<=asOf));inv.contributions_yen=inv.contributions.reduce((n,d)=>n+d.amount_yen,0);}
   state.overview=dashboardOverview(db,state,input,actuals.sources,evidence);state.overview.cash=cashOutlook(input,state.overview.effective_budget,receiptPlans.filter(r=>r.date>asOf),manual,taxes,savings);state.overview.cash.receivables_unresolved=cash.receivables_unresolved;if(cash.receivables_unresolved||budget.remaining_fixed_yen==null){if(cash.receivables_unresolved)state.overview.cash.confirmed=false;for(const kind of ['pace','within_budget'])state.overview.cash[kind]={change_yen:null,balance_yen:null};}
   const calendarRows=projectCalendarRows(actuals.sources.filter(s=>s.occurred_on.startsWith(month)),budget);state.calendar={rows:calendarRows,net_yen:calendarTotal(calendarRows),spending_yen:calendarSpendingTotal(calendarRows),investment_transfer_yen:calendarInvestmentTotal(calendarRows)};
