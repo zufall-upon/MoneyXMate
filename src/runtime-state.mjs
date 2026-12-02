@@ -1,5 +1,5 @@
 import {bankReferenceController} from './claude-bank-reference.mjs';
-import {ensureMercoin,refreshMercoinQuote} from './mercoin.mjs';
+import {ensureMercoin,latestMercoinReport,refreshMercoinQuote} from './mercoin.mjs';
 import {holdingsController} from './investment-holdings.mjs';
 import {assertLedgerIdentity} from './ledger-identity.mjs';
 import {applicationSettings,ensureApplicationSettings} from './application-settings.mjs';
@@ -24,7 +24,7 @@ export function openRuntime({file,port,body,json,credentialDirectory}){
   const bankReference=bankReferenceController(db);
   const holdings=holdingsController(db,{authorized:enabled});
   ensureMercoin(db);
-  const mercoin={enabled:()=>enabled() && !!db.prepare('SELECT 1 FROM mercoin_reports LIMIT 1').get(),run:()=>refreshMercoinQuote(db)};
+  const mercoin={enabled:()=>enabled() && Boolean(latestMercoinReport(db)?.balances.length),run:()=>refreshMercoinQuote(db)};
   const cloudRoutes=cloudImportController(db,{body,json,sources:cloudSources({direct:directRoutes,moneytree:moneytreeRoutes,invoice:invoiceRoutes,holdings,bankReference,mercoin}),afterImport:()=>recalculateLatestPlans(db)});
   const upgrade=upgradeFeedReconciliation(db,{backup:()=>backupLedger(db,path.join(dataRoot,'automatic-purchases','backups'))});
   const refreshInvestmentFx=fxController(db);syncReceivables(db);

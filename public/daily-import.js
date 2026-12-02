@@ -52,7 +52,7 @@ export function mountDailyImport(header) {
           <fieldset><legend>保有銘柄（Claude経由）</legend><label><input type="checkbox" id="holdingsEnabled" disabled> Moneytreeの更新と日々の取り込みでClaudeを使う</label> <button type="button" id="holdingsRefresh" class="secondary" disabled>銘柄だけ更新</button><p class="daily-import-meta">このPCのClaude CodeとClaudeに接続したMoneytreeを使います。銘柄・評価額を取得します。ChatGPT経由で取得できないときは、口座残高と直近30日の明細も参照用に保存します。取得ごとにClaudeの利用枠を使います。</p><p id="holdingsStatus" role="status"></p><details id="claudeReference"><summary>Claudeで取得した口座・明細を確認</summary><div id="claudeReferenceRows"></div></details></fieldset>
           <details><summary>補完用：取得済みJSONを取り込む</summary><button type="button" class="secondary" data-upload="moneytree-mcp">明細JSONを取り込む</button><div class="daily-import-request"><label>開始日<input type="date" id="dailyImportFrom"></label><label>終了日<input type="date" id="dailyImportTo"></label><button type="button" class="secondary" id="dailyImportCopy">取得の依頼文をコピー</button></div>
             <p class="daily-import-meta">前回の明細日から7日重ねた期間を候補にします。同じ取引IDは再登録しません。</p><textarea id="dailyImportRequest" aria-label="Moneytreeへの取得依頼文" readonly hidden></textarea></details></div></section>
-      <section class="daily-import-source"><div><h3>メルコイン</h3><p>ETHの月末保有数量</p><p id="mercoinImportState" class="daily-import-meta" role="status"></p></div>
+      <section class="daily-import-source"><div><h3>メルコイン</h3><p>暗号資産の月末保有数量</p><p id="mercoinImportState" class="daily-import-meta" role="status"></p></div>
         <div class="daily-import-source-actions"><button type="button" data-upload="mercoin">月間報告書CSVを取り込む</button></div>
         <p class="daily-import-source-detail">数量は報告書で、円換算の参考価格は「日々の取り込み」で更新します。<a href="https://help.jp.mercari.com/guide/articles/1369/" target="_blank" rel="noreferrer">報告書の取得方法</a></p></section>
       <section class="daily-import-source"><div><h3>マネーフォワード ME（CSV補完）</h3><p>家計簿の収入・支出詳細</p><p data-status="moneyforward-me" class="daily-import-meta">保存状況を確認中…</p></div>
@@ -116,7 +116,7 @@ export function mountDailyImport(header) {
   update.addEventListener('click',()=>void holdingsAction('refresh'));
   async function refreshMercoinState(){
     const node=$('mercoinImportState');
-    try{const state=await holdingsRequest('/api/investments/mercoin');node.textContent=state?.report?state.report.day+' 月末 ／ '+state.report.quantity+' ETH':'報告書は未登録です。';}
+    try{const state=await holdingsRequest('/api/investments/mercoin');node.textContent=state?.report?state.report.day+' 月末報告書 ／ '+(state.assets.map(a=>a.quantity+' '+a.symbol).join('、')||'保有残高なし')+(state.report.warning?' ／ '+state.report.warning:''):'報告書は未登録です。';}
     catch(e){node.textContent=e.message;}
   }
   const openDetails=()=>{dialog.showModal();void refreshMercoinState();void holdingsAction();void refresh();void direct.refresh();void moneytree.refresh();void cloud.refresh();};
@@ -133,7 +133,7 @@ export function mountDailyImport(header) {
       if(provider==='mercoin'){
         const response=await fetch('/api/investments/mercoin/report',{method:'POST',headers:{'content-type':'text/csv'},body:selected});
         const data=await response.json();if(!response.ok)throw Error(data.error||'報告書を取り込めませんでした。');
-        status(data.day+' 月末 '+data.quantity+' ETH'+(data.duplicates?'（取込済み）':' を登録しました。')+' 「日々の取り込み」で円換算額を更新できます。');
+        status(data.day+' 月末 '+(data.balances.filter(b=>Number(b.quantity)>0).map(b=>b.quantity+' '+b.symbol).join('、')||'保有残高なし')+(data.duplicates?'（取込済み）':' を登録しました。')+' 「日々の取り込み」で円換算額を更新できます。');
         await refreshMercoinState();window.dispatchEvent(new CustomEvent('moneyxmate:imported',{detail:{provider:'mercoin'}}));return;
       }
       const response=await fetch('/api/import',{method:'POST',headers:{'content-type':/\.json$/i.test(selected.name)?'application/json':'text/csv','x-import-provider':provider},body:selected});

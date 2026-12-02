@@ -4,7 +4,7 @@ export function cloudSources({direct,moneytree,invoice,holdings,bankReference,me
  {id:'accounting',label:'MF会計・確定申告',available:async()=>{await direct.ready;return direct.connection().connected;},unavailable:()=>direct.connection().error||'初回の接続・APIキー保存が必要です',run:()=>direct.runLatest(),progress:()=>{const j=direct.progress?.();return j?j.stage||`${j.received||0}件・${j.pages||0}ページ`:'';}},
  {id:'moneytree',group:'moneytree',label:'Moneytreeの明細・残高（ChatGPT）',available:async()=>!!(await moneytree.state()).bridge.available,unavailable:()=> 'ChatGPT経由の明細・残高は未設定です。Claude連携またはCSV・JSONも利用できます。',run:trigger=>moneytree.runLatest(trigger),progress:async()=> (await moneytree.state()).job?.stage||''},
  {id:'invoice',label:'MF請求書',available:async()=>{await invoice.ready;return invoice.connection().connected;},unavailable:()=>invoice.connection().error||'初回の請求書接続が必要です',run:()=>invoice.runLatest(),progress:()=>{const r=invoice.progress?.()?.resources||{};return Object.entries(r).filter(([,v])=>v.status==='running').map(([k,v])=>({partners:'取引先',items:'品目',billings:'請求書',quotes:'見積書',sent_histories:'送付履歴'}[k]||'帳票')+' '+(v.received||0)+'件').join(' / ');}},
- ...(mercoin?[{id:'mercoin',label:'メルコイン ETH円換算',enabled:mercoin.enabled,available:()=>true,run:mercoin.run}]:[]),
+ ...(mercoin?[{id:'mercoin',label:'メルコインの銘柄別円換算',enabled:mercoin.enabled,available:()=>true,run:mercoin.run}]:[]),
  ...(holdings?[{id:'holdings',group:'moneytree',label:'Moneytreeの保有銘柄（Claude）',enabled:holdings.enabled,available:()=>true,run:(_trigger,rows)=>holdings.run({discover:rows?.find(r=>r.id==='moneytree')?.status!=='complete'})}]:[]),
  ...(bankReference?['accounts','transactions'].map(kind=>({
    id:'claude-'+kind,group:'moneytree',label:kind==='accounts'?'Claudeの口座残高（参照用）':'Claudeの直近30日の明細（参照用）',
@@ -20,14 +20,17 @@ export function cloudImportController(db,{body,json,sources,afterImport=()=>null
   try{for(let i=0;i<selected.length;i++){const source=selected[i],row=report.sources[i];try{if(source.when&&!source.when(report.sources)){row.status='skipped';continue;}if(!await source.available()){row.status='needs_setup';row.message=source.unavailable();save(id,'running',source.label+'は設定が必要です',report);continue;}
     row.status='running';save(id,'running',source.label+'を取得中',report);const result=await source.run(trigger,report.sources),r=result?.report||result;
     if(result?.status==='needs_setup'){row.status='needs_setup';row.message=result.message||result.error||source.unavailable?.();save(id,'running',source.label+'の接続案内',report);continue;}
+    if(source.id==='mercoin'){
+      row.quotes=r.quotes;row.failures=r.failures;
+      if(r.status==='partial'){Object.assign(row,{status:'partial',received:r.received,inserted:r.inserted,duplicates:r.duplicates,message:r.error});continue;}
+    }
     if(!['complete','api_complete'].includes(result?.status)||r?.verification?.error_count>0||r?.verification?.status==='failed')throw Error(result?.error||r?.error||'取得または自動検算を完了できませんでした');
     Object.assign(row,{status:'complete',message:'取得・保存が完了しました',received:r.received??r.resources?.billings?.received??0,inserted:r.inserted??r.transactions?.inserted??0,duplicates:r.duplicates??r.transactions?.duplicates??0,revisions:r.revisions??0,run_id:result.id??r.id??r.run_id,pending:r.projection?.pending??0,...(r.journals?{journals:r.journals}:{})});
     if(source.id==='holdings')row.accounts=r.accounts;
-    if(source.id==='mercoin'){row.price=r.price;row.price_at=new Date(r.stamp).toISOString();}
     if(source.id==='invoice'){row.billings=r.resources?.billings?.received||0;row.quotes=r.resources?.quotes?.received||0;row.pdf_missing=r.pdf_missing||0;row.pdf_saved=r.pdf_saved||0;row.sync_mode=r.mode||'full';row.pdf_reused=r.pdf_reused||0;row.repaired=r.repaired||0;}
    }catch(error){row.status='failed';row.message=error.message||'取得に失敗しました。詳細取り込みで接続を確認してください';}save(id,'running',source.label+'の処理が終了',report);}
    try{report.recalculation=await afterImport();}catch(error){report.recalculation={status:'failed',error:error.message};}report.completed=report.sources.filter(s=>s.status==='complete').length;report.failed=report.sources.filter(s=>s.status==='failed').length;report.needs_setup=report.sources.filter(s=>s.status==='needs_setup').length;report.verification=latestImportCheck(db);
-   const status=report.recalculation?.status==='failed'&&report.completed?'partial':report.failed?(report.completed?'partial':'failed'):report.completed?'complete':'needs_setup';save(id,status,status==='complete'?report.needs_setup?'接続済みサービスの取得完了（未設定 '+report.needs_setup+'件）':(report.scope==='moneytree'?'Moneytreeの更新が完了しました':'クラウド取り込みが完了しました'):status==='partial'?report.recalculation?.status==='failed'?'取り込み済みですが最新試算の再計算に失敗：'+report.recalculation.error:'一部の取得が完了しました。再確認が必要です':status==='needs_setup'?'クラウド連携は未設定です。詳細取り込みからCSV・JSONを取り込めます':'取得を完了できませんでした',report);
+   const status=report.sources.some(s=>s.status==='partial')||report.recalculation?.status==='failed'&&report.completed?'partial':report.failed?(report.completed?'partial':'failed'):report.completed?'complete':'needs_setup';save(id,status,status==='complete'?report.needs_setup?'接続済みサービスの取得完了（未設定 '+report.needs_setup+'件）':(report.scope==='moneytree'?'Moneytreeの更新が完了しました':'クラウド取り込みが完了しました'):status==='partial'?report.recalculation?.status==='failed'?'取り込み済みですが最新試算の再計算に失敗：'+report.recalculation.error:'一部の取得が完了しました。再確認が必要です':status==='needs_setup'?'クラウド連携は未設定です。詳細取り込みからCSV・JSONを取り込めます':'取得を完了できませんでした',report);
   }catch{save(id,'failed','更新処理が中断されました。取得結果を確認してください',report);}finally{busy=false;}return get(id);
  }
  const handle=async(req,res,u)=>{if(!u.pathname.startsWith('/api/cloud-import'))return false;try{

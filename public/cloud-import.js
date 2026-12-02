@@ -2,13 +2,14 @@ const number=n=>Number(n||0).toLocaleString('ja-JP');
 const time=s=>s?new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'short',timeStyle:'short'}).format(new Date(s)):'';
 const mark={complete:'✓ ',failed:'! ',needs_setup:'○ ',running:'↻ ',pending:'◷ '};
 function sourceDescription(s){
+ if(s.id==='mercoin'&&s.quotes?.length)return s.quotes.map(q=>'1 '+q.symbol+' ＝ '+number(q.price)+'円 ／ '+time(q.stamp)).join('、')+(s.failures?.length?' ／ '+s.message:'');
  if(s.status!=='complete')return s.progress||s.message||'待機中';
  if(s.id==='invoice'){
   const message=s.sync_mode==='incremental'?'差分更新：追加 '+number(s.inserted)+'件・更新 '+number(s.revisions)+'件・変更なし '+number(s.duplicates)+'件 / PDF保存 '+number(s.pdf_saved)+'件・再利用 '+number(s.pdf_reused)+'件':'全期間確認：請求書 '+number(s.billings)+'件・見積書 '+number(s.quotes)+'件';
   return message+(s.pdf_missing?' / PDF未保全 '+number(s.pdf_missing)+'件':'');
  }
  if(s.id==='holdings')return number(s.accounts)+'口座・保有銘柄 '+number(s.received)+'件';
- if(s.id==='mercoin')return '1 ETH ＝ '+number(s.price)+'円 ／ '+time(s.price_at)+' 配信';
+ if(s.id==='mercoin'&&s.price!=null)return '1 ETH ＝ '+number(s.price)+'円 ／ '+time(s.price_at)+' 配信';
  if(s.id.startsWith('claude-'))return number(s.received)+'件を参照用に保存';
  let message='追加 '+number(s.inserted)+'件・取込済み '+number(s.duplicates)+'件';
  if(s.journals?.status==='complete')message+=' ／ MF仕訳：追加 '+number(s.journals.inserted)+'件・更新 '+number(s.journals.updated)+'件・変更なし '+number(s.journals.existing)+'件';

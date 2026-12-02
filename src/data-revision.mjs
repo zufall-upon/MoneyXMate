@@ -11,7 +11,7 @@ export function dataRevision(db){
   if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dashboard_budget_amendments'").get())parts.push(db.prepare('SELECT MAX(id) id FROM dashboard_budget_amendments').get());
   if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='investment_holdings_observations'").get())parts.push(db.prepare('SELECT MAX(id) id FROM investment_holdings_observations').get());
   if(hasRemoteProjection(db))parts.push(db.prepare('SELECT MAX(id) id FROM remote_projection_history').get());
-  if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='mercoin_reports'").get())parts.push(db.prepare('SELECT (SELECT COUNT(*) FROM mercoin_reports) reports,(SELECT MAX(stamp) FROM mercoin_quotes) quote').get());
+  if(db.prepare("SELECT 1 FROM sqlite_master WHERE name='mercoin_adjustments'").get())parts.push(db.prepare('SELECT (SELECT COUNT(*) FROM mercoin_reports) reports,(SELECT COUNT(*) FROM mercoin_quotes) quotes,(SELECT MAX(stamp) FROM mercoin_quotes) stamp,(SELECT COUNT(*) FROM mercoin_adjustments) adjustments,(SELECT COUNT(*) FROM mercoin_account_values) marks').get());
   if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='source_review_history'").get())parts.push(db.prepare('SELECT MAX(id) id FROM source_review_history').get());
   if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='planner_revisions'").get())parts.push(db.prepare('SELECT MAX(id) id FROM planner_revisions').get());
   if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='application_settings'").get())parts.push(db.prepare('SELECT version,updated_at FROM application_settings WHERE id=1').get());
