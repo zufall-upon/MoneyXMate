@@ -135,8 +135,9 @@ function positionTimeline(db,asOf,withCost=false) {
   const events=reports.map(report=>({...report,kind:'report',stamp:Date.parse(report.day+'T23:59:59+09:00'),balances:new Map()}));
   const byDay=new Map(events.map(e=>[e.day,e]));
   if (withCost) {
-    for (const row of db.prepare('SELECT day,original FROM mercoin_reports WHERE day<=? ORDER BY day').iterate(asOf))
-      byDay.get(row.day).trades=costRecords(reportRows(row.original));
+    const original=db.prepare('SELECT original FROM mercoin_reports WHERE day=?');
+    for (const event of events)
+      event.trades=costRecords(reportRows(original.get(event.day).original));
   }
   const symbols=new Set();
   for(const row of db.prepare('SELECT day,symbol,quantity FROM mercoin_balances WHERE day<=?').all(asOf)){

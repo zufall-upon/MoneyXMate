@@ -21,7 +21,7 @@ export function groupHoldings(raw, balances, excludeRetirement=false) {
     const balance = matched[0];
     if (balance && covered.has(balance.id)) throw schemaError();
     if (balance) covered.add(balance.id);
-    accounts.set(key, {included: (balances.length ? !!balance : true) && !(excludeRetirement && pension(a)), account:a, positions:[]});
+    accounts.set(key, {included: !(excludeRetirement && pension(a)), account:a, positions:[]});
   }
   for (const p of raw.positions) {
     const group = p && accounts.get(joinKey(p));

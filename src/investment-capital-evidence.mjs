@@ -20,7 +20,7 @@ export function addInvestmentCapitalEvidence(nodes,v){
   }
   const latest=c.observations.at(-1);if(!latest)return;
   const grouped=(prefix,title,value,description)=>node(prefix,title,value,description,latest.portfolios.map(p=>ref('investment-capital-'+(prefix==='investment-capital-inputs'?'deposits':'withdrawals')+':'+latest.observation_id+':'+p.key,p.label)));
-  node('investment-capital-all','入出金との差額（参考）',c.difference_yen,'残高と、投資口座へ入れた額・銀行へ戻した額を比較した値です。売買単位の確定損益ではありません。',[ref('investment-capital-point:'+latest.observation_id+':all','グループ別の計算式・元明細')],{formula:'残高 ＋ 受取・出金 − 入金 − 開始残高',notice:c.scope});
+  node('investment-capital-all','入出金との差額（参考）',c.difference_yen,c.awaiting_balance?'銀行の入出金を取得しました。対応する投資口座の残高更新を待っています。':'残高と、投資口座へ入れた額・銀行へ戻した額を比較した値です。売買単位の確定損益ではありません。',[ref('investment-capital-point:'+latest.observation_id+':all','グループ別の計算式・元明細')],{formula:'残高 ＋ 受取・出金 − 入金 − 開始残高',notice:c.scope});
   grouped('investment-capital-inputs','比較期間内の入金累計',c.deposits_yen,'対応を確認できた各投資口座の入金を、それぞれの比較起点から合計しています。');
   grouped('investment-capital-outputs','比較期間内の受取・出金',c.withdrawals_yen,'各口座グループの比較期間内に銀行へ戻った額です。');
   for(const p of c.portfolios)node('investment-capital:'+p.key,p.label+'の差額（参考）',p.difference_yen,p.explanation,[ref('investment-capital-point:'+latest.observation_id+':'+p.key,'残高・受取・入金の内訳を確認')],{notice:c.scope});
