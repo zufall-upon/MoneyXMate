@@ -12,10 +12,20 @@ export function chartScale(values){
   const ticks=[];for(let n=low;n<=high+step/100;n+=step)ticks.push(n);
   return {min:low,max:high,step,ticks};
 }
-export function trendBadge(trend,{compact=false}={}){
-  if(!trend||trend.delta_yen==null)return `<span class="investment-trend trend-unknown">… ${esc(trend?.label||'比較待ち')}</span>`;
+export function trendBadge(trend,{compact=false,link=esc}={}){
+  if(!trend||trend.delta_yen==null)return `<span class="investment-trend trend-unknown">${link(trend?.label||'比較待ち')}</span>`;
   const delta=(trend.delta_yen>0?'+':'')+yen(trend.delta_yen),pct=trend.percent==null?'':`（${trend.percent>0?'+':''}${trend.percent.toFixed(2)}%）`;
-  return `<span class="investment-trend trend-${esc(trend.direction)}" title="${esc(trend.reason)}"><span aria-hidden="true">${esc(trend.symbol)}</span> ${esc(delta)}${compact?'':esc(pct)}<span class="investment-trend-caption">${trend.streak>1?esc(trend.direction==='flat'?trend.streak+'回変化なし':trend.streak+'回連続'+(trend.direction==='up'?'増加':'減少')):'前回取得比'}</span></span>`;
+  const streak=trend.streak>1?(trend.direction==='flat'?trend.streak+'回変化なし':trend.streak+'回連続'+(trend.direction==='up'?'増加':'減少')):'';
+  return `<span class="investment-trend trend-${esc(trend.direction)}" title="${esc([trend.reason,streak].filter(Boolean).join(' ／ '))}">${link(trend.symbol+' '+delta+(compact?'':pct))}${!compact&&streak?'<span class="investment-trend-caption">'+esc(streak)+'</span>':''}</span>`;
+}
+
+function holdingProfitCell(data,profit){
+  if(profit?.applicable===false)return '<span class="dash-muted">対象外</span>';
+  if(!profit?.evidence_key)return '<span class="dash-muted">未取得</span>';
+  const {value,currency,evidence_key}=profit;
+  if(value==null)return basisLink(data,evidence_key,'未確認','trend-unknown');
+  const text=(value>0?'+':'')+(currency==='JPY'?yen(value):foreign(value,currency));
+  return basisLink(data,evidence_key,text,value>0?'trend-up':value<0?'trend-down':'trend-flat');
 }
 export function renderInvestmentChart(data,series,range='90'){
   if(!series.points.length)return '<p class="investment-chart-empty">まだ残高の取得履歴がありません。</p>';
@@ -42,16 +52,16 @@ export function renderHoldings(holdings) {
   const rows=groups.map(({account,positions})=>{
     const heading='<tr><th colspan="6">'+esc(account.institution_name)+' ／ '+esc(account.account_nickname)+'　残高 '+esc(price(account.account_balance,account.account_currency))+'</th></tr>';
     if (!positions.length) return heading+'<tr><td colspan="6">'+(account.account_detail_type==='transactions'?'現金等の取引口座':'取得した保有明細は0件')+'</td></tr>';
-    return heading+positions.map(p=>'<tr><td>'+esc(p.position_name||'銘柄名未取得')+(p.position_ticker?'<small>'+esc(p.position_ticker)+'</small>':'')+'</td><td class="number">'+esc(number(p.position_quantity))+'</td><td class="number">'+esc(price(p.position_market_value,p.position_currency))+'</td><td class="number">'+esc(price(p.position_acquisition_value,p.position_currency))+'</td><td class="number">'+esc(price(p.position_profit,p.position_currency))+'</td><td>'+esc(p.position_date)+'</td></tr>').join('');
+    return heading+positions.map(p=>'<tr><td>'+esc(p.position_name||'銘柄名未取得')+(p.position_ticker?'<small>'+esc(p.position_ticker)+'</small>':'')+'</td><td class="number">'+esc(number(p.position_quantity))+'</td><td class="number">'+esc(price(p.position_market_value,p.position_currency))+'</td><td class="number">'+esc(price(p.position_acquisition_value,p.position_currency))+'</td><td class="number">'+esc(price(p.unrealized_profit??p.position_profit,p.position_currency))+'</td><td>'+esc(p.position_date)+'</td></tr>').join('');
   }).join('');
-  return '<details class="investment-holdings" open><summary>保有銘柄・'+count+'件</summary><p class="dash-investment-note">Moneytree取得 '+esc(formatJst(fetched_at))+' ／ 評価額は各口座残高の内訳です。</p><div class="table-scroll"><table class="dash-list"><thead><tr><th>銘柄・コード</th><th>数量</th><th>評価額</th><th>取得額</th><th>評価損益</th><th>評価日</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+  return '<details class="investment-holdings" open><summary>保有銘柄・'+count+'件</summary><p class="dash-investment-note">Moneytree取得 '+esc(formatJst(fetched_at))+' ／ 評価額は各口座残高の内訳です。</p><div class="table-scroll"><table class="dash-list"><thead><tr><th>銘柄・コード</th><th>数量</th><th>評価額</th><th>取得額</th><th>含み損益</th><th>評価日</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
 }
 export function renderInvestmentPanel(data,{selected='all',range='90',metric='capital'}={}){
   const v=data.investments;if(!v)return '';
   const assets=v.mercoin?.assets??[],hasAccounts=v.balances.length>0,mark=v.mercoin?.mark;
   const confirmation=mark?'<p class="dash-investment-note">メルコインで確認した口座全体の運用額 '+esc(yen(mark.total_yen))+'（'+esc(mark.day)+'）</p>':'';
   if(!hasAccounts&&!assets.length)return confirmation+(v.holdings?renderHoldings(v.holdings):v.mercoin?'<p class="investment-chart-empty">登録した報告書・確認記録では暗号資産の保有残高は0です。</p>':'<p class="investment-chart-empty">「詳細取り込み」で投資口座の連携や月間報告書の取り込みができます。</p>');
-  const proof=(key,label)=>basisLink(data,key,label),c=v.capital,canCapital=c?.portfolios.some(p=>p.basis_known);
+  const proof=(key,label,cls)=>basisLink(data,key,label,cls),c=v.capital,canCapital=c?.portfolios.some(p=>p.basis_known);
   const mode=metric==='capital'&&canCapital&&!assets.some(a=>a.series.key===selected)?'capital':'balance';
   const choices=hasAccounts?[...(mode==='capital'?c.series:v.series)]:[];
   choices.push(...assets.map(a=>a.series));
@@ -62,19 +72,19 @@ export function renderInvestmentPanel(data,{selected='all',range='90',metric='ca
   const fxkey=rate?'investment-fx:'+rate.snapshot_id+':'+rate.date:null;
   const fxline=`<div class="investment-fx-line"><span>${rate?proof(fxkey,'1 USD = '+rate.jpy_per_usd.toLocaleString('ja-JP',{maximumFractionDigits:4})+'円')+' ／ ECB '+esc(rate.date.replaceAll('-','/'))+' 公表'+(rate.stale?' <span class="investment-warning">古い参照レート</span>':''):hasUsd?'USDの円換算レートは未取得・期限切れです':'円建て口座は為替換算不要です'}${v.missing_currencies?.length?' ／ 換算待ち '+esc(v.missing_currencies.join('・'))+' のため合計は保留':''}</span><button type="button" class="secondary" data-investment-refresh>為替を更新</button><span id="dashInvestmentFxMessage" role="status"></span></div>`;
   const controls=`<div class="investment-chart-heading"><h3>推移 ${proof(asset?'mercoin-history:'+asset.symbol:'investment-history',series.points.length+'時点')}</h3><label>表示<select data-investment-metric><option value="capital"${mode==='capital'?' selected':''}${!canCapital?' disabled':''}>入出金との差額</option><option value="balance"${mode==='balance'?' selected':''}>残高</option></select></label><label>口座<select data-investment-account>${choices.map(s=>`<option value="${esc(s.key)}"${s.key===series.key?' selected':''}>${esc(assets.length&&s.key==='all'?'証券口座全体'+(v.retirement_excluded?'（年金を除く）':'（年金を含む）'):s.label)}</option>`).join('')}</select></label><label>期間<select data-investment-range>${[['30','30日'],['90','90日'],['all','全期間']].map(([value,label])=>`<option value="${value}"${value===range?' selected':''}>${label}</option>`).join('')}</select></label><span>${mode==='capital'?capitalBadge(series.points.at(-1)?.yen??null):trendBadge(series.trend,{compact:true})}</span></div>`;
-  const portfolios=c?.portfolios.length?`<div class="table-scroll"><table class="dash-list investment-capital-table"><colgroup><col><col style="width:140px"><col style="width:140px"><col style="width:140px"><col style="width:170px"></colgroup><thead><tr><th>投資先・比較の起点</th><th>残高</th><th>入金累計</th><th>受取・出金</th><th>差額（参考）</th></tr></thead><tbody>${c.portfolios.map(p=>{const obs=c.observation_id,suffix=obs+':'+p.key;return `<tr><td>${proof('investment-capital:'+p.key,p.label)}<small>${p.reset?proof('investment-capital-reset:'+p.key,p.reset.after_date.replaceAll('-','/')+' 開始残高 '+money(p.reset.opening_balance_yen)):p.period_from?esc(p.period_from.replaceAll('-','/')+' 初回確認入金から'):'入金の対応待ち'}</small></td><td class="number">${proof('investment-capital-balance:'+suffix,money(p.balance_yen))}</td><td class="number">${proof('investment-capital-deposits:'+suffix,money(p.deposits_yen))}</td><td class="number">${proof('investment-capital-withdrawals:'+suffix,money(p.withdrawals_yen))}</td><td class="number">${proof('investment-capital:'+p.key,capitalValue(p.difference_yen),'trend-'+(p.difference_yen==null?'unknown':p.difference_yen>0?'up':p.difference_yen<0?'down':'flat'))}</td></tr>`;}).join('')}</tbody></table></div>`:'';
-  const rows=v.balances.filter(b=>b.amount!==0||b.trend.delta_yen).map(b=>`<tr><td>${proof('investment-balance:'+b.id,b.label)}</td><td class="number">${proof('investment-yen:'+b.id,money(b.yen))}${b.currency!=='JPY'?'<small>'+proof('investment-balance:'+b.id,foreign(b.amount,b.currency))+'</small>':''}</td><td class="investment-change-cell">${proof('investment-change:'+b.id,'前回比')}${trendBadge(b.trend,{compact:true})}</td></tr>`).join('');
+  const portfolios=c?.portfolios.length?`<div class="table-scroll"><table class="dash-list investment-capital-table"><colgroup><col><col><col><col><col></colgroup><thead><tr><th>投資先・比較の起点</th><th>残高</th><th>入金累計</th><th>受取・出金</th><th>差額（参考）</th></tr></thead><tbody>${c.portfolios.map(p=>{const obs=c.observation_id,suffix=obs+':'+p.key;return `<tr><td>${proof('investment-capital:'+p.key,p.label)}<small>${p.reset?proof('investment-capital-reset:'+p.key,p.reset.after_date.replaceAll('-','/')+' 開始残高 '+money(p.reset.opening_balance_yen)):p.period_from?esc(p.period_from.replaceAll('-','/')+' 初回確認入金から'):'入金の対応待ち'}</small></td><td class="number">${proof('investment-capital-balance:'+suffix,money(p.balance_yen))}</td><td class="number">${proof('investment-capital-deposits:'+suffix,money(p.deposits_yen))}</td><td class="number">${proof('investment-capital-withdrawals:'+suffix,money(p.withdrawals_yen))}</td><td class="number">${proof('investment-capital:'+p.key,capitalValue(p.difference_yen),'trend-'+(p.difference_yen==null?'unknown':p.difference_yen>0?'up':p.difference_yen<0?'down':'flat'))}</td></tr>`;}).join('')}</tbody></table></div>`:'';
+  const rows=v.balances.filter(b=>b.amount!==0||b.trend.delta_yen).map(b=>`<tr><td>${proof('investment-balance:'+b.id,b.label)}</td><td class="number">${proof('investment-yen:'+b.id,money(b.yen))}${b.currency!=='JPY'?'<small>'+proof('investment-balance:'+b.id,foreign(b.amount,b.currency))+'</small>':''}</td><td class="number investment-change-cell">${trendBadge(b.trend,{compact:true,link:label=>proof('investment-change:'+b.id,label)})}</td><td class="number">${holdingProfitCell(data,b.holding_profit)}</td></tr>`).join('');
   const assetRows=assets.map(asset=>{
     const {current,symbol,series,day,adjusted}=asset,report=v.mercoin.report;
     const label='<button type="button" class="link-button" data-mercoin-chart="'+esc(series.key)+'">'+esc(series.label)+'</button>';
     const amount=esc(asset.quantity)+' '+esc(symbol);
     const quantity=adjusted?amount+'（'+esc(day)+' 補完済み）':'<a href="/api/investments/mercoin/report?day='+esc(report.day)+'">'+amount+'</a>（'+esc(report.day)+' 月末）';
     const value=current?proof(current.evidence_key,money(current.yen)):'相場の取得待ち';
-    const movement=current?trendBadge(series.trend,{compact:true})+'<small>24時間 '+capitalBadge(asset.change_24h_yen)+'</small>':'「日々の取り込み」で価格を更新';
-    return '<tr><td>'+label+'<small>'+quantity+'</small></td><td class="number">'+value+'</td><td class="investment-change-cell">'+movement+'</td></tr>';
+    const movement=current?trendBadge(series.trend,{compact:true})+'<small>24h '+capitalBadge(asset.change_24h_yen)+'</small>':'「日々の取り込み」で価格を更新';
+    return '<tr><td>'+label+'<small>'+quantity+'</small></td><td class="number">'+value+'</td><td class="number investment-change-cell">'+movement+'</td><td class="number">'+holdingProfitCell(data,asset.holding_profit)+'</td></tr>';
   }).join('');
   const securities=summary+'<p class="investment-capital-formula">差額 ＝ 残高 ＋ 受取・出金 − 入金 − 開始残高。'+proof('investment-capital-all','比較期間・元明細を確認')+'</p>'+portfolios+(hasUsd?fxline:'');
-  const table=`<div class="investment-account-heading">口座別の取得残高・前回比</div><div class="table-scroll"><table class="dash-list investment-account-table"><colgroup><col><col style="width:180px"><col style="width:210px"></colgroup><thead><tr><th>投資口座</th><th>残高（円換算）</th><th>残高の前回比</th></tr></thead><tbody>${rows}${assetRows}</tbody></table></div>`;
+  const table=`<div class="investment-account-heading">口座別の評価</div><div class="table-scroll"><table class="dash-list investment-account-table"><colgroup><col><col class="account-value-col"><col class="account-change-col"><col class="account-profit-col"></colgroup><thead><tr><th>投資口座</th><th class="number">残高（円換算）</th><th class="number">前回比</th><th class="number">含み損益</th></tr></thead><tbody>${rows}${assetRows}</tbody></table></div><p class="dash-investment-note">含み損益は、今持っている分が購入時からいくら増減したかを示します。${v.holdings?`銘柄取得 ${esc(formatJst(v.holdings.fetched_at))}。`:''}${hasUsd?'外貨建ては現地通貨で表示します。':''}</p>`;
   const notes=renderHoldings(v.holdings)+'<p class="dash-investment-note">集計範囲は帳簿の設定に従います。入出金との差額は取込範囲の参考値です。口座ごとの起点が異なり、為替・手数料等も含みます。'+proof('investment-purchases','売買単位の損益は未取得')+'。</p>';
   return (hasAccounts?securities:'')+controls+renderInvestmentChart(data,series,range)+table+confirmation+(hasAccounts?notes:'');
 }

@@ -4,11 +4,25 @@ import {addInvestmentCapitalEvidence} from './investment-capital-evidence.mjs';
 export function addInvestmentHistoryEvidence(nodes,v){
   const node=(key,title,value,description,rows=[],extra={})=>nodes[key]={key,title,value,description,rows,unit:'yen',...extra};
   const ref=(key,label,extra={})=>({ref:key,label:label||nodes[key].title,value:nodes[key].value,unit:nodes[key].unit,...extra});
-  for(const {series,symbol} of v.mercoin?.assets??[]){
+  for(const g of v.holdings?.groups??[]){
+    const b=v.balances.find(b=>b.id===g.balance_id);
+    if(!b?.holding_profit?.evidence_key)continue;
+    const {value,currency,evidence_key}=b.holding_profit;
+    const unit=c=>c==='JPY'?'yen':'currency:'+c;
+    node(evidence_key,b.label+'の含み損益',value,'保有銘柄ごとの評価損益を同じ通貨で合計しています。損益の配信がない銘柄は、評価額と取得額がそろった場合に差額を使います。',
+      g.positions.map(p=>({label:p.position_name||p.position_ticker||'保有銘柄',date:p.position_date,value:p.unrealized_profit,unit:unit(p.position_currency),note:p.position_profit!=null?'Moneytreeの評価損益':'評価額 − 取得額'})),
+      {unit:unit(currency||b.currency),metadata:'銘柄の取得 '+formatJst(v.holdings.fetched_at),notice:value==null?'通貨または損益を確認できないため、口座の合計は保留しています。':null});
+  }
+  for(const {series,symbol,current,cost_yen,holding_profit} of v.mercoin?.assets??[]){
     for(const p of series.points)node(p.evidence_key,series.label+'の参考評価額',p.yen,'保有数量をbitbankの銘柄別配信価格で円換算しました。',
       [{label:'評価に使った数量',text:p.quantity+' '+symbol},...p.notes.map(n=>({label:n.kind==='purchase'?'報告書後の購入':'確認済み数量',date:n.day,text:n.quantity+' '+symbol})),{label:'1 '+symbol+'の価格',value:p.price,note:formatJst(p.observed_at)}],
       {formula:p.quantity+' '+symbol+' × '+p.price.toLocaleString('ja-JP')+' 円/'+symbol+'（円未満四捨五入）',
        references:[{label:'月間報告書CSV',url:'/api/investments/mercoin/report?day='+p.report_day},{label:'取得時の相場',url:'/api/investments/mercoin/quote?symbol='+symbol+'&stamp='+p.stamp}]});
+    if(holding_profit)node(holding_profit.evidence_key,series.label+'の含み損益',holding_profit.value,
+      '報告書の売買と月末数量を照合し、その後の確認済み購入を加えます。一部売却した場合は、売却直前の平均取得単価で残りの取得額を求めます。',
+      [...(current?[ref(current.evidence_key,'保有分の参考評価額')]:[{label:'参考評価額',value:null}]),{label:'保有分の取得額',value:cost_yen,coefficient:-1}],
+      {formula:'参考評価額 − 保有分の取得額（円単位）',references:[{label:'月間報告書CSV',url:'/api/investments/mercoin/report?day='+v.mercoin.report.day}],
+       notice:holding_profit.value==null?'数量に対応する購入額または参考価格を確かめられるまで算出を保留します。':null});
     node('mercoin-history:'+symbol,series.label+'の評価履歴',series.points.length,'各時点の評価額と計算根拠を確認できます。',
       series.points.slice().reverse().map(p=>ref(p.evidence_key,formatJst(p.observed_at))),{unit:'count'});
     if(symbol==='ETH'){

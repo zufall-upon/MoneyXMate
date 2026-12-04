@@ -4,7 +4,7 @@ import {investmentSeries,retirementAccount} from './investment-series.mjs';
 import {jstDay} from './investment-fx.mjs';
 
 const joinKey = a => JSON.stringify([a.institution_entity_key, a.account_nickname]);
-const belongs = (account, balance) => account.institution_entity_key === balance.institution_key &&
+export const matchesHoldingAccount = (account, balance) => account.institution_entity_key === balance.institution_key &&
   [balance.original?.nickname, balance.original?.institution_account_name].some(name => name &&
     (name === account.account_nickname || name === account.institution_account_name)) &&
   (account.account_currency === 'unknown' || account.account_currency === balance.currency);
@@ -16,7 +16,7 @@ export function groupHoldings(raw, balances, excludeRetirement=false) {
   const accounts = new Map(), covered = new Set();
   for (const a of raw.investment_accounts) {
     if (!a || !Number.isFinite(a.account_balance) || typeof a.account_currency!=='string' || !a.account_nickname || !a.institution_entity_key || !['positions','transactions'].includes(a.account_detail_type)) throw schemaError();
-    const key = joinKey(a), matched = balances.filter(b => belongs(a, b));
+    const key = joinKey(a), matched = balances.filter(b => matchesHoldingAccount(a, b));
     if (accounts.has(key) || matched.length > 1) throw schemaError();
     const balance = matched[0];
     if (balance && covered.has(balance.id)) throw schemaError();

@@ -2,6 +2,7 @@ import {decodeCsv, parseCsvRows} from './csv.mjs';
 import {jstDay} from './investment-fx.mjs';
 import {isCalendarDate} from './mcp-history.mjs';
 import {balanceTrend} from './investment-series.mjs';
+import {closingCost,costRecords} from './mercoin-cost.mjs';
 
 const decimal = /^\d+(?:\.\d+)?$/;
 const symbolPattern = /^[A-Z][A-Z0-9]{1,14}$/;
@@ -127,12 +128,16 @@ function addQuantity(left,right) {
   return scale?digits.slice(0,-scale)+'.'+digits.slice(-scale):digits;
 }
 
-function positionTimeline(db,asOf) {
+function positionTimeline(db,asOf,withCost=false) {
   const reports=db.prepare('SELECT day,warning FROM mercoin_reports WHERE day<=? ORDER BY day').all(asOf);
   const latest=reports.at(-1);
   if (!latest) return null;
   const events=reports.map(report=>({...report,kind:'report',stamp:Date.parse(report.day+'T23:59:59+09:00'),balances:new Map()}));
   const byDay=new Map(events.map(e=>[e.day,e]));
+  if (withCost) {
+    for (const row of db.prepare('SELECT day,original FROM mercoin_reports WHERE day<=? ORDER BY day').iterate(asOf))
+      byDay.get(row.day).trades=costRecords(reportRows(row.original));
+  }
   const symbols=new Set();
   for(const row of db.prepare('SELECT day,symbol,quantity FROM mercoin_balances WHERE day<=?').all(asOf)){
     byDay.get(row.day).balances.set(row.symbol,row.quantity);
@@ -146,18 +151,30 @@ function positionTimeline(db,asOf) {
   events.sort((a,b)=>a.stamp-b.stamp||Number(a.kind==='report')-Number(b.kind==='report'));
   const histories=new Map(),balances=[];
   for(const symbol of [...symbols].sort()){
-    const history=[];let quantity='0',reportDay=null,epoch=0,notes=[];
+    const history=[];let quantity='0',reportDay=null,epoch=0,notes=[],cost=null,lastClose=null,costStamp=null;
     for(const event of events){
-      const previous=quantity;
-      if(event.kind==='report'){quantity=event.balances.get(symbol)??'0';reportDay=event.day;notes=[];}
+      const previous=quantity,previousCost=cost;
+      if(event.kind==='report'){
+        quantity=event.balances.get(symbol)??'0';
+        if(withCost){
+          const priorDay=new Date(Date.parse(event.day.slice(0,7)+'-01T00:00:00Z')-86400000).toISOString().slice(0,10);
+          cost=closingCost(event.trades,symbol,event.day,quantity,priorDay===reportDay?lastClose:null);
+          lastClose={quantity,cost};
+        }
+        reportDay=event.day;notes=[];
+      }
       else if(event.symbol!==symbol||!reportDay)continue;
       else {
         quantity=event.kind==='balance'?event.quantity:addQuantity(quantity,event.quantity);
+        if(event.kind==='purchase')cost=cost!==null && Number.isSafeInteger(event.amount_yen) && event.amount_yen>=0 ? cost+event.amount_yen : null;
+        else if(Number(quantity)===0)cost=0;
+        else if(Number(quantity)!==Number(previous))cost=null;
         notes=event.kind==='balance'?[]:[...notes];
         notes.push({kind:event.kind,day:event.day,quantity:event.quantity,amount_yen:event.amount_yen,price:event.price});
       }
       if(Number(previous)!==Number(quantity))epoch++;
-      history.push({quantity,stamp:event.stamp,day:event.day,report_day:reportDay,notes,members:String(epoch)});
+      if(previousCost!==cost)costStamp=event.stamp;
+      history.push({quantity,stamp:event.stamp,day:event.day,report_day:reportDay,notes,members:String(epoch),cost,costStamp});
     }
     histories.set(symbol,history);
     if(Number(quantity)>0)balances.push({symbol,quantity,day:history.at(-1).day,adjusted:notes.length>0});
@@ -201,7 +218,7 @@ export async function refreshMercoinQuote(db,{fetcher=fetch,now=()=>Date.now()}=
 
 export function mercoinView(db,asOf=jstDay()) {
   if (!db.prepare("SELECT 1 FROM sqlite_master WHERE name='mercoin_balances'").get()) return null;
-  const timeline=positionTimeline(db,asOf);
+  const timeline=positionTimeline(db,asOf,true);
   if (!timeline) return null;
   const {report,histories,mark}=timeline;
   const prices=db.prepare('SELECT stamp,day,price,opening FROM mercoin_quotes WHERE symbol=? AND day<=? ORDER BY stamp');
@@ -220,7 +237,10 @@ export function mercoinView(db,asOf=jstDay()) {
     const last=points.at(-1), current=last?.members===history.at(-1).members?last:null,trend=balanceTrend(points);
     if(trend.label==='対象口座の変更'){trend.label='保有数量が変更';trend.reason='前回と今回で保有数量が異なります。';}
     const series={key:'mercoin-'+symbol.toLowerCase(),label:'メルコイン ／ '+symbol,metric:'balance',points,trend};
-    return {symbol,quantity,day,adjusted,current,series,change_24h_yen:current?current.yen-Math.round(Number(quantity)*current.opening):null};
+    const final=history.at(-1),cost_yen=final.cost===null?null:Math.round(final.cost);
+    const profit=current && cost_yen!==null && current.stamp>=final.costStamp ? current.yen-cost_yen : null;
+    return {symbol,quantity,day,adjusted,current,series,cost_yen,holding_profit:{value:profit,currency:'JPY',evidence_key:'mercoin-profit:'+symbol},
+      change_24h_yen:current?current.yen-Math.round(Number(quantity)*current.opening):null};
   });
   return {report,assets,mark};
 }

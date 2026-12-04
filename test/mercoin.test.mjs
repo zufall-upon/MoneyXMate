@@ -14,6 +14,25 @@ function report(fields,day=end){
     ',,,,'+fields.map(([s])=>s).join(','),',,,,'+fields.map(([,q])=>q).join(',')].join('\r\n'));
 }
 function setup(t){const db=openLedger(':memory:');t.after(()=>db.close());ensureMercoin(db);return db;}
+
+test('月間報告とその後の購入を取得額に含め、次月の報告書を入れても数量・取得額を重ねない',async t=>{
+  const db=setup(t);
+  function source(day,rows,qty) {
+    const tail=report([['ETH',qty]],day).toString().split('\r\n').slice(2);
+    return Buffer.from(['取引日時,取引種別,通貨ペア,増加通貨名,増加数量,減少通貨名,減少数量,手数料通貨,手数料数量',...rows,...tail].join('\r\n'));
+  }
+  importMercoinReport(db,source(end,['2024/2/2 09:00:00,購入,ETH/JPY,ETH,0.2,JPY,20000,,'],'0.2'),end);
+  db.prepare('INSERT INTO mercoin_adjustments(reference,symbol,stamp,kind,quantity,amount_yen) VALUES(?,?,?,?,?,?)')
+    .run('fixture','ETH',stamp-1000,'purchase','0.1',15000);
+  await ticker(db,{ETH:100000});
+  const current=mercoinView(db,today).assets[0];
+  assert.equal(current.cost_yen,35000);assert.equal(current.holding_profit.value,-5000);
+  const next='2024-03-31',file=source(next,['2024/3/5 12:00:00,購入,ETH/JPY,ETH,0.1,JPY,15000,,'],'0.30');
+  importMercoinReport(db,file,next);importMercoinReport(db,file,next);
+  await ticker(db,{ETH:120000},Date.parse(next+'T23:59:59+09:00'));
+  const later=mercoinView(db,next).assets[0];
+  assert.equal(later.cost_yen,35000);assert.equal(later.holding_profit.value,1000);
+});
 function ticker(db,prices,at=stamp){
   return refreshMercoinQuote(db,{now:()=>at,fetcher:async url=>{
     const match=/^https:\/\/public\.bitbank\.cc\/([a-z0-9]+)_jpy\/ticker$/.exec(url);
