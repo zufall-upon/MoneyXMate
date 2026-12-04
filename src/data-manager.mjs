@@ -7,11 +7,31 @@ const atomic=(file,value)=>{fs.mkdirSync(path.dirname(file),{recursive:true});co
 const contains=(root,file)=>{const relative=path.relative(path.resolve(root),path.resolve(file));return relative===''||!relative.startsWith('..'+path.sep)&&relative!=='..'&&!path.isAbsolute(relative);};
 const backupId=directory=>createHash('sha256').update(path.resolve(directory).toLowerCase()).digest('hex').slice(0,24);
 export function selectedLedgerFile(baseFile,home=path.join(path.dirname(path.resolve(baseFile)),'data-management')){return fs.existsSync(path.join(home,'active.json'))?readDataContext(baseFile,home).file:path.resolve(baseFile);}
+function portablePointer(context,baseFile){
+ const anchored={...context};
+ if(contains(path.dirname(baseFile),context.file))anchored.relative_file=path.relative(path.dirname(baseFile),context.file);
+ else delete anchored.relative_file;
+ if(context.return_to)anchored.return_to=portablePointer(context.return_to,baseFile);
+ return anchored;
+}
 export function readDataContext(baseFile,home){
  const initial={id:randomUUID(),file:path.resolve(baseFile),mode:'normal',label:'通常の帳簿'},pointer=path.join(home,'active.json');let context;
  try{context=JSON.parse(fs.readFileSync(pointer,'utf8'));}catch(e){if(e.code!=='ENOENT')throw Error('使用する帳簿の記録を確認してください');if(!fs.existsSync(baseFile))throw Error('使用する帳簿が見つかりません。空の帳簿へ自動では切り替えません');context=initial;atomic(pointer,context);}
  const valid=c=>c&&typeof c.id==='string'&&['normal','test'].includes(c.mode)&&typeof c.file==='string'&&(path.resolve(c.file)===path.resolve(baseFile)||path.basename(c.file)==='ledger.sqlite'&&contains(path.join(home,'datasets'),c.file));
- if(!valid(context)||context.return_to&&!valid(context.return_to)||!fs.existsSync(context.file))throw Error('使用する帳簿が見つかりません。空の帳簿へ自動では切り替えません');return context;
+ const recorded=JSON.stringify(context);
+ function locate(c){
+  if(c?.relative_file!=null){
+   const rel=c.relative_file;
+   if(typeof rel!=='string'||path.isAbsolute(rel)||rel.includes(':')||rel.split(/[\\/]/).includes('..'))throw Error('帳簿の相対パスを確認してください');
+   c.file=path.resolve(path.dirname(baseFile),rel);
+  }
+  if(!valid(c)||!fs.existsSync(c.file))throw Error('使用する帳簿が見つかりません。空の帳簿へ自動では切り替えません');
+  if(c.return_to)locate(c.return_to);
+ }
+ locate(context);
+ context=portablePointer(context,baseFile);
+ if(JSON.stringify(context)!==recorded)atomic(pointer,context);
+ return context;
 }
 export function dataManager({root,home,baseFile,credentialDirectory,getRuntime,getContext,activate,drain=async()=>{},json,body}){
  const backupRoot=path.join(path.dirname(baseFile),'full-backups'),catalogFile=path.join(home,'catalog.json'),jobFile=path.join(home,'last-job.json'),previews=new Map();let job=null;
@@ -100,5 +120,5 @@ export function dataManager({root,home,baseFile,credentialDirectory,getRuntime,g
    json(res,404,{error:'操作が見つかりません'});return true;
   }catch(e){json(res,busy()?409:400,{error:e.message});return true;}
  };
- return {handle,busy,contextFile:path.join(home,'active.json'),persist:context=>atomic(path.join(home,'active.json'),context),start,getJob:()=>job};
+ return {handle,busy,contextFile:path.join(home,'active.json'),persist:context=>atomic(path.join(home,'active.json'),portablePointer(context,baseFile)),start,getJob:()=>job};
 }

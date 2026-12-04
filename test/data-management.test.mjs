@@ -1,5 +1,24 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import path from 'node:path';import os from 'node:os';import {randomUUID} from 'node:crypto';
 import {openLedger} from './fixture-ledger.mjs';import {postEntry} from '../src/db.mjs';import {createFullBackup,verifyFullBackup,stageBackup,databaseSummary} from '../src/data-backup.mjs';import {readDataContext,dataManager,selectedLedgerFile} from '../src/data-manager.mjs';
+test('フォルダーを移動しても選択した帳簿と元に戻す帳簿を移動先から開く',async t=>{
+ const temp=await fs.mkdtemp(path.join(os.tmpdir(),'moneyxmate-portable-'));
+ t.after(()=>fs.rm(temp,{recursive:true,force:true}));
+ const first=path.join(temp,'before'),second=path.join(temp,'after');
+ const base=path.join(first,'work','ledger.sqlite'),home=path.join(first,'work','data-management');
+ const selected=path.join(home,'datasets','fixture','ledger.sqlite');
+ await fs.mkdir(path.dirname(selected),{recursive:true});
+ await fs.writeFile(base,'base');await fs.writeFile(selected,'selected');
+ await fs.writeFile(path.join(home,'active.json'),JSON.stringify({id:'selected',mode:'test',file:selected,return_to:{id:'original',mode:'normal',file:base}}));
+ readDataContext(base,home);
+ await fs.rename(first,second);
+ const nextBase=path.join(second,'work','ledger.sqlite'),nextHome=path.join(second,'work','data-management');
+ const moved=readDataContext(nextBase,nextHome);
+ assert.equal(moved.file,path.join(nextHome,'datasets','fixture','ledger.sqlite'));
+ assert.equal(moved.return_to.file,nextBase);
+ await fs.unlink(moved.file);
+ assert.throws(()=>readDataContext(nextBase,nextHome),/見つかりません/);
+});
+
 async function fixture(t){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'moneyxmate-data-manager-')),canonical=await fs.realpath(root),dataRoot=path.join(root,'work'),credentialDirectory=path.join(root,'credentials');await fs.mkdir(dataRoot);await fs.mkdir(credentialDirectory);await fs.mkdir(path.join(root,'src'));await fs.writeFile(path.join(root,'src','app.mjs'),'// fixture app');
  const file=path.join(dataRoot,'ledger.sqlite'),db=openLedger(file),expense=db.prepare("SELECT id FROM accounts WHERE name='通信費'").get().id,bank=db.prepare("SELECT id FROM accounts WHERE name='普通預金'").get().id;

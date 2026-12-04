@@ -18,6 +18,7 @@ import {saveDashboardAmendments} from './dashboard-amendments.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 import {openRuntime} from './runtime-state.mjs';
 import {readDataContext,dataManager} from './data-manager.mjs';
@@ -44,7 +45,8 @@ import {receivableState,syncReceivables,saveReceivableDocument,matchReceivable,r
 const appVersion=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
 const host = '127.0.0.1';
 const port = Number(process.env.PORT || 4317);
-const publicDir = path.resolve('public');
+const appDirectory = fileURLToPath(new URL('../',import.meta.url));
+const publicDir = path.join(appDirectory,'public');
 const baseDatabase=path.resolve(process.env.LEDGER_DB||'work/ledger.sqlite'),managementHome=path.resolve(appEnv('DATA_HOME')||path.join(path.dirname(baseDatabase),'data-management'));
 const credentialDirectory=path.resolve(defaultCredentialDirectory());
 prepareFirstRun(baseDatabase,managementHome);
@@ -67,14 +69,16 @@ function adopt(next){runtime=next;({db,invoiceRoutes,directRoutes,moneytreeRoute
 const makeRuntime=file=>openRuntime({file,port,body,json,credentialDirectory});
 adopt(makeRuntime(context.file));
 let activeApi=0;
-const management=dataManager({root:path.resolve('.'),home:managementHome,baseFile:baseDatabase,credentialDirectory,json,body,getRuntime:()=>runtime,getContext:()=>context,
+const management=dataManager({root:appDirectory,home:managementHome,baseFile:baseDatabase,credentialDirectory,json,body,getRuntime:()=>runtime,getContext:()=>context,
  drain:async()=>{const until=Date.now()+35000;while(activeApi){if(Date.now()>until)throw Error('処理中の操作があります。少し待ってから実行してください');await new Promise(resolve=>setTimeout(resolve,40));}},
  activate:async(next,{rollback}={})=>{const prior=context;await runtime.ready;if(runtime.busy())throw Error('取り込み・接続処理中です');await runtime.close();try{adopt(makeRuntime(next.file));management.persist(next);context=next;}catch(error){try{await runtime.close();}catch{}await rollback?.();adopt(makeRuntime(prior.file));management.persist(prior);context=prior;throw error;}}
 });
 
+let closing=false;
 const server=http.createServer(async(req,res)=>{
   let counted=false;
   try{
+    if(closing)return json(res,503,{error:'MoneyXMateを終了しています'});
     const allowedHosts = [`127.0.0.1:${port}`, `localhost:${port}`];
     if (!allowedHosts.includes(req.headers.host) ||
         (req.headers.origin && req.headers.origin !== `http://${req.headers.host}`)) {
@@ -302,3 +306,27 @@ const server=http.createServer(async(req,res)=>{
   }catch(e){if(!res.headersSent)json(res,400,{error:e.message});else res.destroy();}finally{if(counted)activeApi--;}
 });
 server.listen(port,host,()=>console.log(`MoneyXMate: http://${host}:${port}`));
+
+// Only a desktop launcher that started this process owns its input pipe.
+if(process.env.MONEYXMATE_TRAY_CONTROL==='1'){
+  let ownerGone=false,pending=false;
+  async function requestExit(){
+    if(pending||closing)return;
+    pending=true;
+    try{
+      await runtime.ready;
+      if(activeApi||management.busy()||runtime.busy()){
+        if(ownerGone)setTimeout(requestExit,1000);
+        else process.stdout.write('MONEYXMATE_BUSY\n');
+        return;
+      }
+      closing=true;
+      server.close(async()=>{try{await runtime.close();process.exit(0);}catch{process.exit(1);}});
+      server.closeIdleConnections();
+    }finally{pending=false;}
+  }
+  const {createInterface}=await import('node:readline');
+  const control=createInterface({input:process.stdin});
+  control.on('line',line=>{if(line==='quit')void requestExit();});
+  control.on('close',()=>{ownerGone=true;void requestExit();});
+}

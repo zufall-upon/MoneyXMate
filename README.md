@@ -2,17 +2,23 @@
 
 家計・個人事業・投資を分け、数字から元明細へ戻れる、PC内保存型の帳簿・資金見通しツールです。
 
+**[Windows版をダウンロード（MoneyXMate.exe・x64）](https://github.com/zufall-upon/MoneyXMate/releases/latest/download/MoneyXMate.exe)**
+
+EXEを帳簿を置きたいフォルダーに保存して開くと起動します。[ZIP版・更新内容・チェックサムはこちら](https://github.com/zufall-upon/MoneyXMate/releases/latest)。
+
 ![MoneyXMateのホーム画面（全て架空のサンプルデータ）](docs/images/demo-home.png)
 
 *画面の金額・取引先・履歴はすべて架空のデモデータです。*
 
-**v0.1.0-alpha.6 / 開発版。** 対象年・計算条件を確認して使う補助ツールです。確定申告書の作成・送信、税額や帳簿保存制度への全面適合を保証する製品ではありません。
+**v0.1.0-alpha.7 / 開発版。** 対象年・計算条件を確認して使う補助ツールです。確定申告書の作成・送信、税額や帳簿保存制度への全面適合を保証する製品ではありません。
 
 **公開判断は実験版としての評価段階です。** [固定値の再監査と残る確認事項](docs/constant-audit.md)を確認してください。
 
 ## はじめる
 
-[GitHub Releases](https://github.com/zufall-upon/MoneyXMate/releases)のWindows x64 ZIPは、展開して `MoneyXMate.cmd` を開くだけで起動できます。Node.js実行環境を同梱しています。
+単体EXEを開くと、ブラウザーに帳簿が開き、Windowsの通知領域にMoneyXMateが表示されます。アイコンを右クリックすると、ホームを開く、終了する、サインイン時の自動起動を切り替える操作ができます。自動起動は初期状態でオフです。
+
+帳簿はEXEと同じ場所の `work` フォルダーに保存します。同じPCで保存場所を移すときは、トレイから終了し、EXEと `work` を一緒に移してください。従来のZIP版も、展開して `MoneyXMate.cmd` から起動できます。
 
 ソースから起動する場合はNode.js 22.14以降を導入します。外部npm依存のインストールやビルドは不要です。
 

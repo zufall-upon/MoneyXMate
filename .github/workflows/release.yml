@@ -16,12 +16,15 @@ jobs:
           node-version: '24.23.0'
       - run: npm test
       - run: npm run check:public
-      - name: Build portable ZIP
+      - name: Build portable EXE and ZIP
         shell: pwsh
         run: |
           $runtime = node -p "require('node:path').dirname(process.execPath)"
           npm run package:win -- --runtime-dir $runtime --out release
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Exercise the packaged desktop app
+        shell: powershell
+        run: ./scripts/test-portable.ps1 -Executable release/MoneyXMate.exe
       - name: Publish verified prerelease assets
         shell: pwsh
         env:
@@ -34,7 +37,7 @@ jobs:
           $notes = 'docs/releases/' + $env:RELEASE_TAG + '.md'
           gh release create $env:RELEASE_TAG --verify-tag --draft --title ('MoneyXMate ' + $env:RELEASE_TAG) --notes-file $notes
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          gh release upload $env:RELEASE_TAG $report.zip $report.checksums
+          gh release upload $env:RELEASE_TAG $report.exe $report.zip $report.checksums
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           gh release edit $env:RELEASE_TAG --draft=false --prerelease=false --latest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
