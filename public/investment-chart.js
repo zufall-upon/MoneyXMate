@@ -1,6 +1,7 @@
 import {esc,yen} from './entry-form.js';
 import {basisLink,basisUrl} from './dashboard-evidence.js';
 import {formatJst} from './history-format.js';
+import {holdingsUpdateGuide,moneytreeUpdateSteps,moneytreeWebLink} from './moneytree-import.js';
 const money=n=>n==null?'換算待ち':yen(n),foreign=(n,c)=>n.toLocaleString('ja-JP',{maximumFractionDigits:2})+' '+c;
 const capitalValue=(n,waiting=false)=>n==null?(waiting?'残高反映待ち':'対応待ち'):(n>0?'+':'')+yen(n);
 export function capitalBadge(value,waiting=false){const kind=value==null?'unknown':value>0?'up':value<0?'down':'flat',symbol=value==null?'…':value>0?'▲':value<0?'▼':'→';return `<span class="investment-trend trend-${kind}"><span aria-hidden="true">${symbol}</span> ${esc(capitalValue(value,waiting))}</span>`;}
@@ -43,10 +44,11 @@ export function renderInvestmentChart(data,series,range='90'){
   const labels=indices.map(i=>`<text x="${x(i)}" y="${height-16}" text-anchor="${i===0?'start':i===points.length-1?'end':'middle'}">${esc(sameDay?formatJst(points[i].observed_at).slice(11,19):points[i].date.replaceAll('-','/'))}</text>`).join('');
   return `<figure class="investment-chart"><svg viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="investmentChartTitle investmentChartDescription"><title id="investmentChartTitle">${esc(series.label)}の${series.metric==='capital'?'入出金との差額（参考）':'円換算残高'}推移</title><desc id="investmentChartDescription">実際に取得した${points.filter(p=>p.yen!=null).length}時点を表示。縦軸は${scale.step}円刻み。${scale.min}円から${scale.max}円まで。取得していない時点は補いません。</desc>${grid}${paths.join('')}${markers.join('')}${labels}</svg><figcaption>縦軸 ${esc(yen(scale.step))}刻み${scale.step!==500?'（表示範囲に合わせて調整）':''}・${scale.min!==0?'拡大表示・':''}点を押すと計算根拠${points.length===1?' ／ まだ1時点です。次回の残高取得から推移を比較します。':''}${sameDay?' ／ '+esc(points[0].date.replaceAll('-','/'))+' 日本時間':''}</figcaption></figure>`;
 }
-export function renderHoldings(holdings) {
+export function renderHoldings(holdings, showGuide=true) {
   if (!holdings) return '<p class="dash-investment-note">この期間の保有銘柄は未取得です。ChatGPT連携では口座残高を表示します。銘柄は「詳細取り込み」でClaude連携を設定すると確認できます。</p>';
   const {groups,fetched_at}=holdings;
-  if (!groups.length) return '<p class="dash-investment-note">'+esc(formatJst(fetched_at))+' 取得時点で対象の投資口座は0件です。</p>';
+  const guide=showGuide?holdingsUpdateGuide():'';
+  if (!groups.length) return '<p class="dash-investment-note">'+esc(formatJst(fetched_at))+' 取得時点で対象の投資口座は0件です。</p>'+guide;
   const count=groups.reduce((n,g)=>n+g.positions.length,0);
   const number=n=>n==null?'未取得':n.toLocaleString('ja-JP',{maximumFractionDigits:12});
   const price=(n,c)=>n==null?'未取得':c==='JPY'?yen(n):number(n)+' '+(c==='unknown'?'（通貨未取得）':c);
@@ -55,7 +57,7 @@ export function renderHoldings(holdings) {
     if (!positions.length) return heading+'<tr><td colspan="6">'+(account.account_detail_type==='transactions'?'現金等の取引口座':'取得した保有明細は0件')+'</td></tr>';
     return heading+positions.map(p=>'<tr><td>'+esc(p.position_name||'銘柄名未取得')+(p.position_ticker?'<small>'+esc(p.position_ticker)+'</small>':'')+'</td><td class="number">'+esc(number(p.position_quantity))+'</td><td class="number">'+esc(price(p.position_market_value,p.position_currency))+'</td><td class="number">'+esc(price(p.position_acquisition_value,p.position_currency))+'</td><td class="number">'+esc(price(p.unrealized_profit??p.position_profit,p.position_currency))+'</td><td>'+esc(p.position_date)+'</td></tr>').join('');
   }).join('');
-  return '<details class="investment-holdings" open><summary>保有銘柄・'+count+'件</summary><p class="dash-investment-note">Moneytree照会 '+esc(formatJst(fetched_at))+' ／ 約定の反映時刻は取得できません。評価日は銘柄ごとに表示します。</p><div class="table-scroll"><table class="dash-list"><thead><tr><th>銘柄・コード</th><th>数量</th><th>評価額</th><th>取得額</th><th>含み損益</th><th>評価日</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
+  return '<details class="investment-holdings" open><summary>保有銘柄・'+count+'件</summary><p class="dash-investment-note">Moneytree照会 '+esc(formatJst(fetched_at))+' ／ 約定の反映時刻は取得できません。評価日は銘柄ごとに表示します。</p>'+guide+'<div class="table-scroll"><table class="dash-list"><thead><tr><th>銘柄・コード</th><th>数量</th><th>評価額</th><th>取得額</th><th>含み損益</th><th>評価日</th></tr></thead><tbody>'+rows+'</tbody></table></div></details>';
 }
 export function renderInvestmentPanel(data,{selected='all',range='90',metric='capital'}={}){
   const v=data.investments;if(!v)return '';
@@ -84,9 +86,9 @@ export function renderInvestmentPanel(data,{selected='all',range='90',metric='ca
     const movement=current?trendBadge(series.trend,{compact:true})+'<small>24h '+capitalBadge(asset.change_24h_yen)+'</small>':'「日々の取り込み」で価格を更新';
     return '<tr><td>'+label+'<small>'+quantity+'</small></td><td class="number">'+value+'</td><td class="number investment-change-cell">'+movement+'</td><td class="number">'+holdingProfitCell(data,asset.holding_profit)+'</td></tr>';
   }).join('');
-  const waitingNote=c?.awaiting_balance?'<p class="dash-investment-note">銀行側で入出金を取得しました。投資口座の残高が更新されるまで、該当口座と全体の参考差額は保留します。</p>':'';
+  const waitingNote=c?.awaiting_balance?'<div class="dash-investment-note"><strong>Moneytree側の残高更新待ち</strong><p>銀行の入出金は取得済みです。投資口座の残高が更新されると参考差額を表示します。</p><p>'+moneytreeUpdateSteps+' '+moneytreeWebLink+'</p></div>':'';
   const securities=summary+waitingNote+'<p class="investment-capital-formula">差額 ＝ 残高 ＋ 受取・出金 − 入金 − 開始残高。'+proof('investment-capital-all','比較期間・元明細を確認')+'</p>'+portfolios+(hasUsd?fxline:'');
   const table=`<div class="investment-account-heading">口座別の評価</div><div class="table-scroll"><table class="dash-list investment-account-table"><colgroup><col><col class="account-value-col"><col class="account-change-col"><col class="account-profit-col"></colgroup><thead><tr><th>投資口座</th><th class="number">残高（円換算）</th><th class="number">前回比</th><th class="number">含み損益</th></tr></thead><tbody>${rows}${assetRows}</tbody></table></div><p class="dash-investment-note">含み損益は、今持っている分が購入時からいくら増減したかを示します。${v.holdings?`銘柄取得 ${esc(formatJst(v.holdings.fetched_at))}。`:''}${hasUsd?'外貨建ては現地通貨で表示します。':''}</p>`;
-  const notes=renderHoldings(v.holdings)+'<p class="dash-investment-note">集計範囲は帳簿の設定に従います。入出金との差額は取込範囲の参考値です。口座ごとの起点が異なり、為替・手数料等も含みます。'+proof('investment-purchases','売買単位の損益は未取得')+'。</p>';
+  const notes=renderHoldings(v.holdings,!c?.awaiting_balance)+'<p class="dash-investment-note">集計範囲は帳簿の設定に従います。入出金との差額は取込範囲の参考値です。口座ごとの起点が異なり、為替・手数料等も含みます。'+proof('investment-purchases','売買単位の損益は未取得')+'。</p>';
   return (hasAccounts?securities:'')+controls+renderInvestmentChart(data,series,range)+table+confirmation+(hasAccounts?notes:'');
 }

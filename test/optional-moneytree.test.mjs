@@ -51,7 +51,32 @@ test('only the native result of the requested tool can supply holdings',()=>{
   const parse=items=>verifiedToolResult(items.map(x=>JSON.stringify(x)).join('\n'),holdingsTool,input);
   assert.deepEqual(parse(events),raw);assert.throws(()=>parse(events.slice(1)));
   assert.throws(()=>parse([events[0],{...events[1],message:{content:[{type:'tool_result',tool_use_id:'other'}]}},events[2]]));
-  assert.throws(()=>parse([{type:'system',subtype:'init',mcp_servers:[]}]),e=>e.code==='needs_setup');
+  assert.throws(()=>parse([{type:'system',subtype:'init',mcp_servers:[]}]),e=>e.code==='transient'&&e.checkConnector);
+  const init=status=>({type:'system',subtype:'init',mcp_servers:[{name:'claude.ai Moneytree',status}]});
+  assert.throws(()=>parse([init('pending')]),e=>e.code==='transient');
+  assert.deepEqual(parse([init('pending'),...events]),raw);
+  assert.throws(()=>parse([init('connected'),{type:'rate_limit_event',rate_limit_info:{status:'rejected'}}]),e=>!e.code&&/利用上限/.test(e.message));
+  assert.throws(()=>parse([init('needs-auth')]),e=>e.code==='needs_setup'&&/コネクタ/.test(e.message));
+});
+test('連打も同じ銘柄取得を待ち、応答待ちだけを一度再試行して最終結果を保持する',async t=>{
+  const db=openLedger(':memory:');t.after(()=>db.close());
+  let calls=0,mode='once',release,retrying;
+  const waiting=new Promise(resolve=>{retrying=resolve;});
+  const h=holdingsController(db,{authorized:()=>true,getBalances:()=>[],retryDelay:async()=>{
+    if(mode==='once'){retrying();await new Promise(resolve=>{release=resolve;});}
+  },fetchHoldings:async(_keys,progress)=>{
+    calls++;progress('読み取り中');
+    if(mode==='auth')throw Object.assign(Error('認証が必要'),{code:'needs_setup'});
+    if(mode==='always'||calls===1)throw Object.assign(Error('応答待ち'),{code:'transient'});
+    return raw;
+  }});
+  h.setEnabled(true);
+  const first=h.run();await waiting;assert.equal(h.state().progress.attempt,2);assert.equal(h.run(),first);
+  release();await first;
+  const last=h.state().fetched_at;assert.equal(calls,2);assert.ok(last);assert.equal(h.state().running,false);
+  mode='always';await assert.rejects(h.run(),/自動再試行も終了/);assert.equal(calls,4);assert.equal(h.state().fetched_at,last);
+  assert.ok(h.state().last_attempt_at);assert.equal(h.state().progress,null);
+  mode='auth';assert.equal((await h.run()).status,'needs_setup');assert.equal(calls,5);
 });
 test('Claude bank references keep duplicates within the source and never post them as spending',async t=>{
   const db=openLedger(':memory:');t.after(()=>db.close());

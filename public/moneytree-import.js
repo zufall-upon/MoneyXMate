@@ -1,3 +1,13 @@
+export const moneytreeHoldingsHint = '新しい約定が見当たらない場合は、Moneytree側の更新をお待ちください。';
+
+export const moneytreeUpdateSteps = '急ぐ場合は、Moneytreeで対象口座を開き、「即時更新」が表示されれば実行してください。反映後に「日々の取り込み」を押してください。';
+export const moneytreeWebLink = '<a href="https://app.getmoneytree.com/login" target="_blank" rel="noopener noreferrer">Moneytreeを開く ↗</a>';
+
+export function holdingsUpdateGuide() {
+  return '<details class="dash-investment-note"><summary>新しい約定が見当たらないとき</summary><p>銘柄一覧はMoneytreeに反映された保有内容です。' +
+    moneytreeUpdateSteps + ' ' + moneytreeWebLink + '</p></details>';
+}
+
 const number=n=>Number(n||0).toLocaleString('ja-JP');
 const time=value=>new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',dateStyle:'short',timeStyle:'short'}).format(new Date(value));
 
